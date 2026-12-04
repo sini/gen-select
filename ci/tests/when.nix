@@ -52,6 +52,7 @@ let
     siblings = _: [ ];
   };
   m = sel.matches;
+  refuses = e: !(builtins.tryEval e).success;
 
   bareFn = id: ctx: true;
   identifiedFn = intensionalLike "always-true" { } (id: ctx: true);
@@ -95,18 +96,21 @@ in
     # Two separately-built UNMIGRATED values sharing one program point. The name
     # no longer decides (gen-algebra's `conservativeEq` has no name arm, ADR-0034):
     # the pair falls through to the reified comparison, and their separately
-    # allocated lambdas compare unequal — merging strictly less than Fig. 5.
+    # allocated lambdas are not provably the same value, so neither carrying
+    # `__mint`, the pair is refused by name (den-hoag-jv430 Q3 "A"), never `false`.
     test-same-name-eq = {
-      expr = sel.selectorEq (sel.when identifiedFn) (sel.when identifiedFn2);
-      expected = false;
+      expr = refuses (sel.selectorEq (sel.when identifiedFn) (sel.when identifiedFn2));
+      expected = true;
     };
     test-different-name-neq = {
-      expr = sel.selectorEq (sel.when identifiedFn) (sel.when differentFn);
-      expected = false;
+      expr = refuses (sel.selectorEq (sel.when identifiedFn) (sel.when differentFn));
+      expected = true;
     };
+    # Two plain functions written separately: the slot predicate does not identify them, so
+    # the pair is refused by name (U4-f2); ../tests-error.nix pins the message.
     test-bare-lambda-neq = {
-      expr = sel.selectorEq (sel.when (id: ctx: true)) (sel.when (id: ctx: true));
-      expected = false;
+      expr = refuses (sel.selectorEq (sel.when (id: ctx: true)) (sel.when (id: ctx: true)));
+      expected = true;
     };
     test-structural-eq-star = {
       expr = sel.selectorEq sel.star sel.star;

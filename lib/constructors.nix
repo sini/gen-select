@@ -229,7 +229,9 @@ rec {
     && selector.fn ? __functor
     && selector.fn ? closure;
 
-  # Canonical dedup relation. Compares identity fields only: the display-only `name`
+  # Canonical dedup relation. A `when` payload that is a plain function is decided only where the
+  # evaluator proves it the same function, and refused by name otherwise (not reflexive on Nix and
+  # Determinate for one plain-function binding met twice). Compares identity fields only: the display-only `name`
   # on entity/coord selectors is excluded, so two entries with equal id_hash but
   # differing display names (e.g. a kind pinning `_identity.keys` to exclude name)
   # dedup as equal in neededBy sets and dispatch rule-sets — raw `==` would wrongly
@@ -253,7 +255,18 @@ rec {
       let
         isIntensional = v: builtins.isAttrs v && v ? name && v ? __functor && v ? closure;
       in
-      if isIntensional a.fn && isIntensional b.fn then algebra.conservativeEq a.fn b.fn else false
+      if isIntensional a.fn && isIntensional b.fn then
+        algebra.conservativeEq a.fn b.fn
+      # Two plain functions (den-hoag-jv430 Q3 "A", the R4 residue): the slot predicate `[ f ] == [ g ]`
+      # answering `true` is the same function; `false` proves no difference on Nix and Determinate
+      # (two forced selections are two Value cells), so it refuses by name. A mixed pair keeps `false`.
+      else if !(isIntensional a.fn) && !(isIntensional b.fn) then
+        if [ a.fn ] == [ b.fn ] then
+          true
+        else
+          throw "gen-select: selectorEq: two `when` selectors over plain functions that are not provably the same function; build the predicate through gen-algebra's `mkIntensional` so it carries its identity"
+      else
+        false
     else if a.__sel == "entity" && b.__sel == "entity" then
       # Distinct stamps decide `false` before either kind is read; at an equal stamp each selector's
       # kind is admitted by shape (./default.nix `selectorKind`) before `entityEq` reads it.

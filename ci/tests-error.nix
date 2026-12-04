@@ -1197,4 +1197,16 @@ in
       };
     };
   };
+  # ★ TWO `when` SELECTORS OVER PLAIN FUNCTIONS THAT ARE NOT PROVABLY ONE FUNCTION ARE REFUSED BY
+  # NAME (den-hoag-jv430 Q3 "A", U4-f2): two lambda expressions written separately. The control is
+  # a selector over an identified payload, which `selectorEq` still decides through gen-algebra.
+  flake.testsError.unminted-when-refusals.test-two-plain-function-whens-refuse-by-name = {
+    expr =
+      assert sel.selectorEq sel.star sel.star;
+      sel.selectorEq (sel.when (id: ctx: true)) (sel.when (id: ctx: true));
+    expectedError = {
+      type = "ThrownError";
+      msg = "^gen-select: selectorEq: two `when` selectors over plain functions that are not provably the same function; build the predicate through gen-algebra's `mkIntensional` so it carries its identity$";
+    };
+  };
 }
