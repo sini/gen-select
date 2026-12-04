@@ -47,10 +47,10 @@ default resolves `algebra` from `ci/flake.lock`, never the root `flake.lock`.
 
 **Combinators** — `lib/constructors.nix`
 
-| Export          | Signature                                                                                           |
-| --------------- | --------------------------------------------------------------------------------------------------- |
-| `and` / `anyOf` | `[selector] -> selector` (`anyOf`'s tag is `"any"`; the export `any` is a tombstone naming `anyOf`) |
-| `not`           | `selector -> selector`                                                                              |
+| Export          | Signature                                           |
+| --------------- | --------------------------------------------------- |
+| `and` / `anyOf` | `[selector] -> selector` (`anyOf`'s tag is `"any"`) |
+| `not`           | `selector -> selector`                              |
 
 **Structural** — `lib/constructors.nix`
 
@@ -175,7 +175,7 @@ nix eval --json .#lib --apply 'l: { top = builtins.attrNames l; adapters = built
 Current output (verbatim):
 
 ```json
-{"adapters":{"graph":["mkPredicate","mkSelectPredicate"],"product":["coord","inSlice","mkContext"],"program":["bodies"],"registry":["mkContext"],"scope":["mkContext"]},"top":["adapters","and","any","anyOf","attrs","child","descendant","entity","has","isIdentified","kind","matches","not","parentMatches","selectorEq","star","subkind","when","within"]}
+{"adapters":{"graph":["mkPredicate","mkSelectPredicate"],"product":["coord","inSlice","mkContext"],"program":["bodies"],"registry":["mkContext"],"scope":["mkContext"]},"top":["adapters","and","anyOf","attrs","child","descendant","entity","has","isIdentified","kind","matches","not","parentMatches","selectorEq","star","subkind","when","within"]}
 ```
 
 **Checks.** Test-runner invocation (from the repo root; CI runs the same command with `working-directory: ci`, `.github/workflows/ci.yml:13,18`):

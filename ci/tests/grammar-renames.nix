@@ -1,6 +1,6 @@
 # The grammar's L1 rows here (den-hoag-7gp66).
-# - R10 rule 3: `any` is `anyOf` (gen-prelude's `any` is nixpkgs' `lib.any`). The old name refuses
-#   catchably, and its message is pinned by the generated `root-surface-retired.test-retired-any`.
+# - R10 rule 3: `any` is `anyOf` (gen-prelude's `any` is nixpkgs' `lib.any`). The old name is no
+#   published name (den-hoag-ufv7b).
 # - R8: `adapters.product.mkContext`'s `cellIds` is `nodeIds`. A retired field is carried nowhere;
 #   the door's formals are native and closed, so the old field aborts uncatchably until that door
 #   moves to `prelude.door` (stated, not cell-gated).
@@ -15,7 +15,6 @@
 }:
 let
   sel = genSelect;
-  refuses = v: !(builtins.tryEval (builtins.typeOf v)).success;
   refusedMatch = s: !(builtins.tryEval (sel.matches s "a" ctx)).success;
   ctx = {
     data = id: { type = id; };
@@ -27,9 +26,15 @@ let
   m = s: id: sel.matches s id ctx;
 in
 {
-  flake.tests.grammar-renames.test-any-refuses = {
-    expr = refuses sel.any;
-    expected = true;
+  flake.tests.grammar-renames.test-any-is-no-name = {
+    expr = [
+      (sel ? any)
+      (sel ? anyOf)
+    ];
+    expected = [
+      false
+      true
+    ];
   };
 
   # agree on one input, differ on a control input

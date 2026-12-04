@@ -165,12 +165,6 @@ rec {
     inherit selectors;
   };
 
-  # ── THE RETIRED NAME ──
-  # A tombstone rather than a silent alias, as gen-schema's `ref`: gen-prelude's `any` is the
-  # standard list predicate, and keeps the name by that parity, so this side takes the other name. A published value, not a
-  # lambda, so reaching the name refuses as well as applying it; the message interpolates nothing.
-  any = throw "gen-select: `any` is renamed `anyOf`. gen-prelude's `any` is the list predicate `any pred list`, and two callables of one sort with different meanings take two names (grammar R10 rule 3); the arguments and the behaviour are unchanged.";
-
   not = selector: {
     __sel = "not";
     inherit selector;
