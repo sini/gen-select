@@ -94,7 +94,7 @@ default resolves `algebra` from `ci/flake.lock`, never the root `flake.lock`.
 **`__` keys crossing the boundary** (R12 stated contracts; the census that reads these lines takes the
 first line of each):
 
-- `__sel` — writer the selector constructors (`lib/constructors.nix`, `lib/adapters/product.nix`), reader `matches` (`lib/match.nix`) and `adapters.program.bodies` (`lib/adapters/program.nix`); read by gen-dispatch (`lib/adapters/select.nix`):
+- `__sel` — writer the selector constructors (`lib/constructors.nix`, `lib/adapters/product.nix`), reader `matches` (`lib/match.nix`) and `adapters.program.bodies` (`lib/adapters/program.nix`); read by gen-dispatch (`lib/adapters/select.nix`); pinned by gen (`ci/surface-paths.nix`):
   the selector's runtime tag (the list above). gen-dispatch reads it off plain data, declaring no
   input on this library.
 - `__identity` — writer the scope, registry and product adapters (`lib/adapters/`), reader the `entity`, `kind` and `subkind` arms of `matches` (`lib/match.nix`):
