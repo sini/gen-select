@@ -9,11 +9,11 @@
       # alone is the selected half, a different node set than the evaluator materializes.
       childrenIds,
       # Projection from a scope node to the attrset that `attrs` selectors
-      # match against. The default surfaces the node's `type` alongside its
-      # decls so positional-type `attrs` matching works out of the box; node
-      # type wins over a same-named decl key because positional kind is
+      # match against. The default surfaces the node's `kind` alongside its
+      # decls so positional-kind `attrs` matching works out of the box; the node's
+      # kind wins over a same-named decl key because positional kind is
       # authoritative.
-      project ? (n: (n.decls or { }) // { inherit (n) type; }),
+      project ? (n: (n.decls or { }) // { inherit (n) kind; }),
       # id -> entry | null. Default suits the common case where the node ITSELF is
       # identity-bearing (carries id_hash at its own top level) — no framework
       # convention assumed, mirroring the registry adapter's entryFor default
@@ -58,7 +58,7 @@
       # __identity is composed OUTSIDE the projection and merged last, so it is
       # always present (record or null) and a user decl named __identity can never
       # shadow it (reserved-namespace discipline). `kind` is the node's carried kind
-      # value's key, or a named refusal (see below): a positional node type is a
+      # value's key, or a named refusal (see below): a positional node kind is a
       # name, not a kind declaration, and is never projected as one. A malformed
       # `entryFor` result surfaces at the first `id_hash` access (missing attribute),
       # never a silent null.
@@ -93,9 +93,9 @@
                   # its kind declares (`mkKind { kindValue = schema.<kind>; }`) on every node of
                   # that kind as the record field `kindValue`, and this projects its key exactly
                   # as the registry adapter does (`normalizeKind`/`projectedKindKey`), so `sel.kind` compares
-                  # minted identities. A node carrying none is REFUSED by name, lazily: its `type`
+                  # minted identities. A node carrying none is REFUSED by name, lazily: its `kind`
                   # is a positional NAME and is never compared as a kind. Lazy, so `attrs` matching
-                  # on the projected `type` is unaffected, and so is `sel.entity` for a kind with
+                  # on the projected `kind` is unaffected, and so is `sel.entity` for a kind with
                   # no sealed components (the stamp decides alone); at an equal stamp whose kind
                   # HAS sealed components, `sel.entity` demands the node's kind and reaches it.
                   kind =
@@ -105,8 +105,8 @@
                     if isSchemaKind v then
                       projectedKindKey v
                     else if v == null then
-                      throw "gen-select: adapters.scope.mkContext: node ${id} (type ${
-                        builtins.toJSON (n.type or null)
+                      throw "gen-select: adapters.scope.mkContext: node ${id} (kind ${
+                        builtins.toJSON (n.kind or null)
                       }) carries no kind value; sel.kind, and sel.entity at a stamp whose kind has sealed components, compare minted kind identities. Declare the kind's value on its gen-scope kind (`mkKind { kindValue = schema.<kind>; }`)."
                     else
                       throw "gen-select: adapters.scope.mkContext: node ${id} carries a `kindValue` with no mint-backed mark (`__mint.minted`; a kind's identity comes only from the one mint); a hand-written `{ kind = ...; ... }` is not a kind value.";

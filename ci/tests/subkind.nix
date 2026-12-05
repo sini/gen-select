@@ -90,7 +90,7 @@ let
   scopeCtx = sel.adapters.scope.mkContext {
     node = _: {
       id = "n1";
-      type = "sub";
+      kind = "sub";
       parent = null;
       id_hash = "h-n1";
       kindValue = sub;

@@ -60,7 +60,7 @@ let
   scopeCtx = sel.adapters.scope.mkContext {
     node = _: {
       id = "n1";
-      type = "host";
+      kind = "host";
       parent = null;
       id_hash = "h-n1";
     };
@@ -99,7 +99,7 @@ let
   malformedEntryForCtx = sel.adapters.scope.mkContext {
     node = id: {
       inherit id;
-      type = "host";
+      kind = "host";
       parent = null;
       decls = { };
     };
@@ -254,13 +254,13 @@ in
       };
     };
     # The context: a scope `entryFor` returning a value without id_hash. Control: `attrs` on the
-    # projected `type`, same context and node.
+    # projected `kind`, same context and node.
     test-malformed-entryfor-refused = {
       expr =
         assert
           let
             control = builtins.tryEval (
-              sel.matches (sel.attrs { type = "host"; }) "host:axon" malformedEntryForCtx
+              sel.matches (sel.attrs { kind = "host"; }) "host:axon" malformedEntryForCtx
             );
           in
           control.success && control.value;
@@ -348,7 +348,7 @@ in
         sel.matches (sel.entity F.kS1 F.s1) "s1" F.scope;
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: adapters\\.scope\\.mkContext: node s1 \\(type \"host\"\\) carries no kind value; sel\\.kind, and sel\\.entity at a stamp whose kind has sealed components, compare minted kind identities\\. Declare the kind's value on its gen-scope kind \\(`mkKind \\{ kindValue = schema\\.<kind>; }`\\)\\.$";
+        msg = "^gen-select: adapters\\.scope\\.mkContext: node s1 \\(kind \"host\"\\) carries no kind value; sel\\.kind, and sel\\.entity at a stamp whose kind has sealed components, compare minted kind identities\\. Declare the kind's value on its gen-scope kind \\(`mkKind \\{ kindValue = schema\\.<kind>; }`\\)\\.$";
       };
     };
     # E3 / C-2 · a hand record omitting `kind`: the named kind-blind refusal, never an uncatchable
@@ -764,18 +764,18 @@ in
 
     # C4 / c5 · `sel.kind` over a scope node carrying no kind value refuses by name, and never
     # compares its positional `type` (a name, not a kind declaration). Control: `attrs` on the
-    # projected `type`, same context and node.
+    # projected `kind`, same context and node.
     test-scope-kind-refused = {
       expr =
         assert
           let
-            control = builtins.tryEval (sel.matches (sel.attrs { type = "host"; }) "n1" scopeCtx);
+            control = builtins.tryEval (sel.matches (sel.attrs { kind = "host"; }) "n1" scopeCtx);
           in
           control.success && control.value;
         sel.matches (sel.kind kG) "n1" scopeCtx;
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: adapters\\.scope\\.mkContext: node n1 \\(type \"host\"\\) carries no kind value; sel\\.kind, and sel\\.entity at a stamp whose kind has sealed components, compare minted kind identities\\. Declare the kind's value on its gen-scope kind \\(`mkKind \\{ kindValue = schema\\.<kind>; }`\\)\\.$";
+        msg = "^gen-select: adapters\\.scope\\.mkContext: node n1 \\(kind \"host\"\\) carries no kind value; sel\\.kind, and sel\\.entity at a stamp whose kind has sealed components, compare minted kind identities\\. Declare the kind's value on its gen-scope kind \\(`mkKind \\{ kindValue = schema\\.<kind>; }`\\)\\.$";
       };
     };
 
@@ -789,7 +789,7 @@ in
             sel.adapters.scope.mkContext {
               node = _: {
                 id = "n1";
-                type = "host";
+                kind = "host";
                 parent = null;
                 id_hash = "h-n1";
                 kindValue = v;
@@ -876,7 +876,7 @@ in
           ctx = sel.adapters.scope.mkContext {
             node = _: {
               id = "n1";
-              type = "x";
+              kind = "x";
               parent = null;
               decls = { };
             };
@@ -918,7 +918,7 @@ in
           ctx = sel.adapters.scope.mkContext {
             node = _: {
               id = "n1";
-              type = "x";
+              kind = "x";
               parent = null;
               decls = { };
             };

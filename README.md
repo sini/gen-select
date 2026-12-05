@@ -149,9 +149,9 @@ Both match against a reserved `__identity` record the enriched adapters project 
 | record with `kind` null or absent  | matches on `id_hash` for a kind with no sealed components; at an equal stamp of a sealed kind, **throw** (kind-blind projection) | **throw** (kind-blind projection)  |
 | record                             | `id_hash` equality, then (sealed kinds only) `kind` by `kindEq`                                                                  | `kind` equality by `kindEq`        |
 
-The throws convert a projection gap (the historical silent-never-match failure) into a named configuration error. A node carrying a positional `type` but no entry does **not** match `sel.kind` — positional-type matching remains `sel.attrs { type = "…"; }`.
+The throws convert a projection gap (the historical silent-never-match failure) into a named configuration error. A gen-scope node carrying a positional `kind` but no entry does **not** match `sel.kind` — positional-kind matching remains `sel.attrs { kind = "…"; }`.
 
-`sel.entityKind` (a former string-based sugar) **was removed**; the migration path is `sel.kind <kind-value>`, or `sel.attrs { type = "…"; }` for bare positional typing.
+`sel.entityKind` (a former string-based sugar) **was removed**; the migration path is `sel.kind <kind-value>`, or `sel.attrs { kind = "…"; }` for a gen-scope node's bare positional kind.
 
 The `__identity` record projected into `data id` by the enriched adapters:
 
@@ -219,7 +219,7 @@ The `adapters` attrset bridges selectors to concrete graph representations. Each
 adapters.scope.mkContext : {
   node,
   childrenIds,                                                 # id -> [id]: genScope.childrenIds <evaluation>
-  project  ? (n: (n.decls or {}) // { inherit (n) type; }),   # projection surfacing node type
+  project  ? (n: (n.decls or {}) // { inherit (n) kind; }),   # projection surfacing node kind
   entryFor ? (id: let n = node id; in if n ? id_hash then n else null),  # id -> entry | null
 } -> context
 ```
@@ -234,7 +234,7 @@ Builds a selector context from gen-scope's `node` accessor and its query surface
 | `ancestors`   | walks `parent` chain, cycle-safe                                             |
 | `siblings`    | `childrenIds` of the parent, excluding self; `[ ]` at a root                 |
 
-The enriched adapter composes a reserved `__identity` record (record or `null`) **outside** the projection and merges it last, so identity/kind selectors work through it and a user decl named `__identity` can never shadow it. `__identity.kind` is the key of the gen-schema kind value the node carries (`n.kindValue`, which gen-scope stamps on every node of a kind declared `mkKind { kindValue = schema.<kind>; }`), so `sel.kind` compares minted identities; a node carrying no value is a named refusal, and so is one carrying a value with no mint (a positional node `type` is a name, not a kind declaration, and is never projected as one). The carried value is the one gen-scope admitted: its evaluator refuses a node whose value contradicts its registered kind's, and in a scope whose registry declares no value, a node-carried value is that node's own declaration and is authoritative here; `entryFor` defaults to the node itself when it carries `id_hash` (else `null`); a framework whose identity lives under its own key supplies `entryFor`. `__identity` is always present through this adapter, so entity/kind selectors are never silently inert.
+The enriched adapter composes a reserved `__identity` record (record or `null`) **outside** the projection and merges it last, so identity/kind selectors work through it and a user decl named `__identity` can never shadow it. `__identity.kind` is the key of the gen-schema kind value the node carries (`n.kindValue`, which gen-scope stamps on every node of a kind declared `mkKind { kindValue = schema.<kind>; }`), so `sel.kind` compares minted identities; a node carrying no value is a named refusal, and so is one carrying a value with no mint (a positional node `kind` is a name, not a kind declaration, and is never projected as one). The carried value is the one gen-scope admitted: its evaluator refuses a node whose value contradicts its registered kind's, and in a scope whose registry declares no value, a node-carried value is that node's own declaration and is authoritative here; `entryFor` defaults to the node itself when it carries `id_hash` (else `null`); a framework whose identity lives under its own key supplies `entryFor`. `__identity` is always present through this adapter, so entity/kind selectors are never silently inert.
 
 #### adapters.graph — gen-graph bridge
 

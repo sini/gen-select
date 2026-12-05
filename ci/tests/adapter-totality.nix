@@ -12,14 +12,14 @@ let
   # ---- scope adapter: entryFor ----
   idHashNode = {
     id = "n1";
-    type = "x";
+    kind = "x";
     parent = null;
     id_hash = "h-n1"; # identity-bearing at its own top level — the new default's target.
     decls = { };
   };
   declsEntryOnlyNode = {
     id = "n1";
-    type = "x";
+    kind = "x";
     parent = null;
     decls.registration = {
       id_hash = "h-old";

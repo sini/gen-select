@@ -5,7 +5,7 @@ let
   nodeMap = {
     "env:prod" = {
       id = "env:prod";
-      type = "env";
+      kind = "env";
       parent = null;
       decls = {
         env = "prod";
@@ -13,7 +13,7 @@ let
     };
     "host:web" = {
       id = "host:web";
-      type = "host";
+      kind = "host";
       parent = "env:prod";
       decls = {
         role = "frontend";
@@ -21,7 +21,7 @@ let
     };
     "user:tux" = {
       id = "user:tux";
-      type = "user";
+      kind = "user";
       parent = "host:web";
       decls = {
         shell = "/bin/zsh";
@@ -87,33 +87,33 @@ in
       expr = sel.matches (sel.within (sel.attrs { env = "prod"; })) "user:tux" ctx;
       expected = true;
     };
-    test-scope-data-includes-type = {
-      expr = (ctx.data "user:tux").type;
+    test-scope-data-includes-kind = {
+      expr = (ctx.data "user:tux").kind;
       expected = "user";
     };
-    test-scope-positional-type-via-attrs = {
-      # Positional-type matching is sel.attrs { type = …; }; kind classification is
+    test-scope-positional-kind-via-attrs = {
+      # Positional-kind matching is sel.attrs { kind = …; }; kind classification is
       # sel.kind through an identity-projecting context (see match-identity / integration).
-      expr = sel.matches (sel.attrs { type = "user"; }) "user:tux" ctx;
+      expr = sel.matches (sel.attrs { kind = "user"; }) "user:tux" ctx;
       expected = true;
     };
-    test-scope-type-wins-over-decl = {
-      # Positional node type is authoritative over a same-named decl key.
+    test-scope-kind-wins-over-decl = {
+      # The node's positional kind is authoritative over a same-named decl key.
       expr =
         let
           shadowCtx = sel.adapters.scope.mkContext {
             node = _: {
               id = "svc:db";
-              type = "svc";
+              kind = "svc";
               parent = null;
               decls = {
-                type = "userdata";
+                kind = "userdata";
               };
             };
             childrenIds = _: throw "unused";
           };
         in
-        (shadowCtx.data "svc:db").type;
+        (shadowCtx.data "svc:db").kind;
       expected = "svc";
     };
     test-scope-project-override = {
@@ -125,7 +125,7 @@ in
             project = n: n.decls;
           };
         in
-        bareCtx.data "user:tux" ? type;
+        bareCtx.data "user:tux" ? kind;
       expected = false;
     };
     test-graph-mkPredicate = {

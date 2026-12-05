@@ -133,7 +133,7 @@ in
   scope = sel.adapters.scope.mkContext {
     node = id: {
       inherit id;
-      type = "host";
+      kind = "host";
       parent = null;
       decls = { };
     };

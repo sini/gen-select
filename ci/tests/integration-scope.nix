@@ -8,7 +8,7 @@
 # (B′)): a gen-scope kind declares its gen-schema value (`mkKind { kindValue = schema.host; }`) and
 # every node of it carries that value. The hand-built roots below carry none, so their four kind
 # cells stay refusal cells, each beside the live `attrs` arm over the same graph and position; the
-# `kinded` cells at the end are the positive half, over a scope `buildRoots` built.
+# `kinded` cells at the end are the positive half, over a scope `mkRoots` built.
 {
   lib,
   genSelect,
@@ -55,31 +55,31 @@ let
   roots = {
     "host:axon" = {
       id = "host:axon";
-      type = "host";
+      kind = "host";
       parent = null;
       decls.registration = hosts.axon;
     };
     "host:sini" = {
       id = "host:sini";
-      type = "host";
+      kind = "host";
       parent = null;
       decls.registration = hosts.sini;
     };
     "user:sini" = {
       id = "user:sini";
-      type = "user";
+      kind = "user";
       parent = "host:axon";
       decls.registration = users.sini;
     };
     "user:vic" = {
       id = "user:vic";
-      type = "user";
+      kind = "user";
       parent = "host:axon";
       decls.registration = users.vic;
     };
     "svc:plain" = {
       id = "svc:plain";
-      type = "svc";
+      kind = "svc";
       parent = "host:axon";
       decls = { }; # synthetic non-entity node
     };
@@ -122,9 +122,9 @@ let
         config.schema.host.options.port = genMerge.mkOption { type = genMerge.types.int; };
       }
     ]).host;
-  kinded = genScope.buildRoots {
+  kinded = genScope.mkRoots {
     parentGraph = genScope.vertex "a";
-    types.a = "host";
+    kindById.a = "host";
     kinds = genScope.mkKinds [
       (genScope.mkKind { kindValue = schema.user; } "user")
       (genScope.mkKind {
@@ -154,7 +154,7 @@ in
     test-neededby-kind-user-refused = {
       expr = {
         refused = throws (matchIds (sel.kind schema.user));
-        attrs = sortStr (matchIds (sel.attrs { type = "user"; }));
+        attrs = sortStr (matchIds (sel.attrs { kind = "user"; }));
       };
       expected = {
         refused = true;
@@ -167,7 +167,7 @@ in
     test-neededby-kind-host-refused = {
       expr = {
         refused = throws (matchIds (sel.kind schema.host));
-        attrs = sortStr (matchIds (sel.attrs { type = "host"; }));
+        attrs = sortStr (matchIds (sel.attrs { kind = "host"; }));
       };
       expected = {
         refused = true;
@@ -188,7 +188,7 @@ in
     test-has-user-from-host-refused = {
       expr = {
         refused = throws (sel.matches (sel.has (sel.kind schema.user)) "host:axon" ctx);
-        attrs = sel.matches (sel.has (sel.attrs { type = "user"; })) "host:axon" ctx;
+        attrs = sel.matches (sel.has (sel.attrs { kind = "user"; })) "host:axon" ctx;
       };
       expected = {
         refused = true;
@@ -198,7 +198,7 @@ in
     test-within-host-from-user-refused = {
       expr = {
         refused = throws (sel.matches (sel.within (sel.kind schema.host)) "user:sini" ctx);
-        attrs = sel.matches (sel.within (sel.attrs { type = "host"; })) "user:sini" ctx;
+        attrs = sel.matches (sel.within (sel.attrs { kind = "host"; })) "user:sini" ctx;
       };
       expected = {
         refused = true;
@@ -245,9 +245,9 @@ in
       expr = sel.matches (sel.kind otherHost) "a" kindedCtx;
       expected = false;
     };
-    # c6: `attrs` on the projected `type` is unaffected (laziness kept).
-    test-kinded-c6-attrs-on-type-unaffected = {
-      expr = sel.matches (sel.attrs { type = "host"; }) "a" kindedCtx;
+    # c6: `attrs` on the projected `kind` is unaffected (laziness kept).
+    test-kinded-c6-attrs-on-kind-unaffected = {
+      expr = sel.matches (sel.attrs { kind = "host"; }) "a" kindedCtx;
       expected = true;
     };
     # c15: a spawned child matches its produced kind's value, and not its host's.

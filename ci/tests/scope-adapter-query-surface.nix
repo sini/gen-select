@@ -9,11 +9,11 @@
 { genSelect, genScope, ... }:
 let
   sel = genSelect;
-  inherit (genScope) mkKind mkKinds buildRoots;
+  inherit (genScope) mkKind mkKinds mkRoots;
   evWith =
     form:
     let
-      scope = buildRoots {
+      scope = mkRoots {
         kinds = mkKinds [
           (mkKind { } "member")
           (mkKind { } "leaf")
@@ -51,7 +51,7 @@ let
           h = { };
           "z:sel" = { };
         };
-        types = {
+        kindById = {
           h = "host";
           "z:sel" = "member";
         };
@@ -81,8 +81,8 @@ let
       siblingsOfNta = ctx.siblings kid;
       siblingsOfRoot = ctx.siblings "h";
       siblingsOfSelected = ctx.siblings "z:sel";
-      hasLeaf = sel.matches (sel.has (sel.attrs { type = "leaf"; })) "h" ctx;
-      hasHost = sel.matches (sel.has (sel.attrs { type = "host"; })) "h" ctx;
+      hasLeaf = sel.matches (sel.has (sel.attrs { kind = "leaf"; })) "h" ctx;
+      hasHost = sel.matches (sel.has (sel.attrs { kind = "host"; })) "h" ctx;
       reference = {
         children = genScope.childrenIds ev "h";
         siblingsOfSpawned = genScope.siblings ev "s:a";

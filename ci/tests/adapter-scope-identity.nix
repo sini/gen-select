@@ -2,11 +2,11 @@
 # additive enrichment). Mock { node, childrenIds } — the real gen-scope.eval path is
 # integration-scope.
 #
-# ★ `sel.kind` OVER THIS ADAPTER IS REFUSED (den-hoag-l0y). A gen-scope node's `type` is a positional
+# ★ `sel.kind` OVER THIS ADAPTER IS REFUSED (den-hoag-l0y). A gen-scope node's `kind` is a positional
 # NAME, not a kind declaration, and kinds are keyed by minted identity; what a gen-scope node's kind
 # declaration IS is an open ruling, so until it lands the projection's `kind` refuses by name. The
 # three cells that asserted a positive kind match here are refusal cells, each with the live arm that
-# still answers (`attrs` on the projected `type`, `sel.entity`). Positive `sel.kind`-over-scope
+# still answers (`attrs` on the projected `kind`, `sel.entity`). Positive `sel.kind`-over-scope
 # coverage is a deferred guarantee against that ruling.
 #
 # ★ THE `{ node, childrenIds }` MOCK STAYS; THE KIND VALUES CANNOT. `sel.kind` reads the mint-backed mark
@@ -36,7 +36,7 @@ let
   nodeMap = {
     "user:sini" = {
       id = "user:sini";
-      type = "user";
+      kind = "user";
       parent = "host:axon";
       decls = {
         shell = "/bin/zsh";
@@ -45,7 +45,7 @@ let
     };
     "host:axon" = {
       id = "host:axon";
-      type = "host";
+      kind = "host";
       parent = null;
       decls = {
         role = "server";
@@ -72,14 +72,14 @@ in
       expected = "h-sini";
     };
     test-identity-kind-refused = {
-      # The positional type is a name: the projection's `kind` refuses; `type` still carries it.
+      # The positional kind is a name: `__identity.kind` refuses; the projected `kind` still carries it.
       expr = {
         refused = throws (ctx.data "user:sini").__identity.kind;
-        type = (ctx.data "user:sini").type;
+        kind = (ctx.data "user:sini").kind;
       };
       expected = {
         refused = true;
-        type = "user";
+        kind = "user";
       };
     };
     test-identity-entry-carried = {
@@ -102,8 +102,8 @@ in
       expr = (ctx.data "user:sini").shell;
       expected = "/bin/zsh";
     };
-    test-superset-type-key = {
-      expr = (ctx.data "user:sini").type;
+    test-superset-kind-key = {
+      expr = (ctx.data "user:sini").kind;
       expected = "user";
     };
 
@@ -119,7 +119,7 @@ in
                 (n.decls or { })
                 // {
                   __identity = "HACKED";
-                  inherit (n) type;
+                  inherit (n) kind;
                 };
             }
           );
@@ -159,7 +159,7 @@ in
     test-match-kind-through-adapter-refused = {
       expr = {
         refused = throws (sel.matches (sel.kind schema.user) "user:sini" ctx);
-        attrs = sel.matches (sel.attrs { type = "user"; }) "user:sini" ctx;
+        attrs = sel.matches (sel.attrs { kind = "user"; }) "user:sini" ctx;
       };
       expected = {
         refused = true;
@@ -186,7 +186,7 @@ in
         in
         {
           refused = throws (sel.matches (sel.kind schema.host) "host:axon" c);
-          attrs = sel.matches (sel.attrs { type = "host"; }) "host:axon" c;
+          attrs = sel.matches (sel.attrs { kind = "host"; }) "host:axon" c;
         };
       expected = {
         refused = true;
