@@ -1,4 +1,4 @@
-# THE SCOPE ADAPTER READS gen-scope's QUERY SURFACE (den-hoag-5lgmi). `children` and `siblings` are
+# THE SCOPE ADAPTER READS gen-scope's QUERY SURFACE. `children` and `siblings` are
 # the scope's ordered child relation as `genScope.childrenIds` answers it: the selected, spawned and
 # `nta` halves, in production order. The `children` attribute alone is the selected half, a node set
 # the evaluator does not materialize, and its names' order is not the production order.

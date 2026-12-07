@@ -19,7 +19,7 @@ let
   stampOk = import ./kind-stamp.nix;
 
   # A KIND KEY: what a kind selector carries and what an adapter projects as `__identity.kind`. The
-  # minted identity is the key (owner-ruled 2026-09-25, den-hoag-l0y (a)); `name` is display and
+  # minted identity is the key (owner-ruled 2026-09-25); `name` is display and
   # errors only; `sealed` is the kind's sealed subjects, read so that two kinds minting one mark and
   # differing only at a sealed component are REFUSED by name rather than collapsed (ADR-0034). All
   # three are shared references into the kind value, so the digest is paid once per KIND: nothing
@@ -82,7 +82,7 @@ let
   # a sealed collision. ★ THE NODE SIDE IS AN ENUMERATED EXCEPTION: `projectedKindKey` reads no
   # stamp, so a node whose own kind value is a `//` copy still matches (silent at the base too; the
   # per-node read is the cost the destructure exists to avoid). ADR-0025's cxlc0 rider; deferred to
-  # den-hoag-jrbis (§3b.1 of the 1a4f6 spec).
+  # a later unit (§3b.1 of the 1a4f6 spec).
   #
   # Distinct marks decide `false` before either subject is built. That is the helper's own first
   # arm, taken early because the matcher runs this once per NODE: measured on the hub bench's
@@ -104,7 +104,7 @@ let
           mark = b.identity;
         };
 
-  # THE ONE ENTITY RELATION (den-hoag-l0y (β)). An entity key is `{ id_hash; kind = kindKey; }`.
+  # THE ONE ENTITY RELATION. An entity key is `{ id_hash; kind = kindKey; }`.
   # Distinct stamps decide `false` without reading either kind. Equal stamps: gen-schema mints
   # `id_hash` over the kind's MARK (U2), so equal stamps carry equal marks, and a mark is minted over
   # the kind's component tags, which put the sealed marker at every sealed path. So equal stamps have
@@ -121,7 +121,7 @@ let
     else
       kindEq site a.kind b.kind;
 
-  # A SELECTOR's kind key, or a refusal by name (den-hoag-8hqx0 CF2). The `entity` and `coord` arms
+  # A SELECTOR's kind key, or a refusal by name. The `entity` and `coord` arms
   # read the selector's `kind` at an equal stamp, where a hand-built record that omits it, or carries
   # a kind NAME or a record short of `{ identity; name; sealed; }`, would otherwise abort uncatchably
   # on the attribute access (`attribute 'kind' missing`, `expected a set but found a string`) instead

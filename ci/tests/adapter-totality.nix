@@ -1,4 +1,4 @@
-# Caller-function totality (den-hoag-g8lo): every caller-supplied function formal owes a
+# Caller-function totality: every caller-supplied function formal owes a
 # door-or-falsifier per failure mode (non-function, wrong return, under-application, pattern
 # formal). O1/O2/O4/O6/O7/O8 of specs/2026-09-16-gen-select-adapter-defaults-spec.md §3 — the
 # uncatchable pattern-formal falsifiers (O3/O9) live on ../tests-error.nix, the only output the
@@ -23,7 +23,7 @@ let
     parent = null;
     decls.registration = {
       id_hash = "h-old";
-    }; # den-hoag-shaped — the OLD default read this; the new one must not.
+    }; # framework-shaped — the OLD default read this; the new one must not.
   };
   baseScope = {
     node = _: idHashNode;
@@ -81,7 +81,7 @@ in
       expected = null;
     };
 
-    # ---- childrenIds (den-hoag-5lgmi) — required, doored; mode D lives on ../tests-error.nix ----
+    # ---- childrenIds — required, doored; mode D lives on ../tests-error.nix ---------------------
     test-childrenids-nonfunction-throws = {
       expr =
         let
@@ -132,10 +132,10 @@ in
         throws (ctx.data "c1").__coords;
       expected = true;
     };
-    # The same wrong return reached THROUGH the matcher (before den-hoag-g8lo a SILENT WRONG MATCH,
+    # The same wrong return reached THROUGH the matcher (once a SILENT WRONG MATCH,
     # {success=true; value=false;}) is a MESSAGE cell in ../tests-error.nix `adapter-totality`, pinned
     # by the `coordsFor` door's own text: as a `throws` cell here it passed on any throw, the retired
-    # two-argument coord's refusal included (den-hoag-8hqx0).
+    # two-argument coord's refusal included.
     test-coordsfor-underapplied-throws = {
       expr =
         let

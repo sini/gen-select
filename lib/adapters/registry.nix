@@ -27,7 +27,7 @@
       # per-kind registry projects that kind); heterogeneous unions pass an explicit per-id
       # accessor. Projected as the kind's KEY (minted identity; ./default.nix `projectedKindKey`). A
       # bare name is REFUSED by name: it is a reference, and resolving it needs the shared
-      # resolver (den-hoag-7gp66 P1).
+      # resolver.
       kindFor ? (_: kind),
       # Accessor names (drawn from data/parent/children/ancestors/siblings) that
       # read a graph still under construction. Passed straight through to the

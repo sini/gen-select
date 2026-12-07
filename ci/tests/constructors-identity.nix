@@ -56,7 +56,7 @@ in
       expected = {
         __sel = "entity";
         id_hash = "hash-A";
-        # The entry's kind KEY (den-hoag-l0y (β)), the same record a kind selector carries.
+        # The entry's kind KEY, the same record a kind selector carries.
         kind = {
           identity = kindUser.__mint.minted;
           name = "user";
@@ -79,7 +79,7 @@ in
     };
 
     # ---- E3: kind construction ----
-    # The key is the minted identity (den-hoag-l0y (a)); `name` is display-only; `sealed` is the
+    # The key is the minted identity; `name` is display-only; `sealed` is the
     # kind's sealed subjects, empty for a kind whose every component is migrated.
     test-kind-payload-shape = {
       expr = sel.kind kindUser;

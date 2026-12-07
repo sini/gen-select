@@ -1,4 +1,4 @@
-# A kind is keyed by its MINTED identity, never its display name (den-hoag-l0y, owner ruling (a),
+# A kind is keyed by its MINTED identity, never its display name (owner-ruled
 # 2026-09-25). The fixture is the pair the name key conflated: two `host` kinds out of two
 # `evalSchema` calls, `A` = `{ addr }` and `B` = `{ addr; tags }`. gen-schema's own `kindEq` calls
 # them two declarations; before this landing `selectorEq` called them one and `sel.kind A` matched a
@@ -46,7 +46,7 @@ let
   kS2 = mkSealed lib.types.str; # the sealed twin: same nixpkgs type value
   kG = mkSealed genMerge.types.int; # the migrated control beside kS's shape
 
-  # den-hoag-egei0: two kinds differing only at a default. The default is open content, so gen-schema
+  # Two kinds differing only at a default. The default is open content, so gen-schema
   # seals it per construction and its `kindEq` refuses the pair by name; this relation must agree.
   mkDefaulted =
     d:
@@ -108,7 +108,7 @@ in
       };
     };
 
-    # den-hoag-1a4f6 · a `//` copy of a kind value is refused by both libraries, at an equal and an
+    # A `//` copy of a kind value is refused by both libraries, at an equal and an
     # unequal mark, and a content-equal rebind is admitted by both. `kMeta`'s computed field holds a
     # throwing thunk, which nix and Determinate force under `==` and Lix does not: both copies of the
     # stamp predicate must descend through it alike. Each arm reads both doors, so a library that
@@ -300,7 +300,7 @@ in
       };
     };
 
-    # den-hoag-dg8d1 · a kind with an option default is keyed by its MARK, read through gen-algebra's
+    # A kind with an option default is keyed by its MARK, read through gen-algebra's
     # mark readers: `identityOf` answers the compared arm for it (`s`), the mark still answers, and
     # the selector side, the node side and admission all read it. Live arm: the unsealed kA mints.
     test-a-defaulted-kind-is-keyed-by-its-mark = {

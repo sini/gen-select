@@ -1,4 +1,4 @@
-# den-hoag-l0y (β): `sel.entity kindValue entry` at a SEALED COLLISION. The oracle table E1–E6 as
+# `sel.entity kindValue entry` at a SEALED COLLISION. The oracle table E1–E6 as
 # DECIDED arms, every refusal read through `tryEval` (so "REFUSED" also says catchable). Which
 # refusal fired is pinned by message in ../tests-error.nix `entity-sealed`; this plane pins that the
 # live arms around each refusal still decide.
@@ -66,7 +66,7 @@ in
     };
 
     # E1 · selectorEq at the sealed pair refuses, and so does the twin: its `note` carries a default,
-    # open content gen-schema seals per construction (den-hoag-egei0). Another instance decides false.
+    # open content gen-schema seals per construction. Another instance decides false.
     test-e1-selectorEq = {
       expr = {
         pair = tr (sel.selectorEq (sel.entity kS1 s1) (sel.entity kS2 s2));
@@ -81,7 +81,7 @@ in
     };
 
     # E2 / E2s · the match at the sealed pair refuses, and so does every selection over it; the
-    # entity's own node and a non-match decide; the twin refuses, as E1's does (den-hoag-egei0);
+    # entity's own node and a non-match decide; the twin refuses, as E1's does;
     # `sel.kind` refuses the same pair (U1 C-1).
     test-e2-match = {
       expr = {

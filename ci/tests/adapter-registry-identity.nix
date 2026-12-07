@@ -69,7 +69,7 @@ let
   };
 
   # Bare-name kindFor result — a kind name is a REFERENCE, and resolving it needs the shared
-  # resolver (den-hoag-7gp66 P1), so the adapter refuses it by name (den-hoag-l0y).
+  # resolver, so the adapter refuses it by name.
   ctxBare = sel.adapters.registry.mkContext {
     nodes = userNodes;
     data = userData;
@@ -83,7 +83,7 @@ let
   # so the key sets are equal and only the declaration separates them. Their instances `pewter`
   # carry equal key values. gen-schema's stamp carries the kind's minted identity, so the two are
   # two entities, and `sel.entity` must say so AT THE STAMP: it reads the kinds it holds only when
-  # two stamps are equal (den-hoag-l0y (β)), and these two stamps differ.
+  # two stamps are equal, and these two stamps differ.
   twinSchema =
     extra:
     (genSchema.evalSchema { } [

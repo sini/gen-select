@@ -63,7 +63,7 @@ let
 
   # The node's projected kind KEY for `sel.entity` at a sealed stamp, or a refusal by name. The guards
   # are the `sel.kind` arm's; that arm keeps its inline copy because routing it through this call
-  # measured +46 to +80 bytes per node on kindMatch (den-hoag-l0y (β)). A record that omits `kind`
+  # measured +46 to +80 bytes per node on kindMatch. A record that omits `kind`
   # is kind-blind exactly as `kind = null` is: before (β) `sel.entity` never read the field, so an
   # entity-only hand projection had no reason to carry it, and a bare `.kind` would abort
   # uncatchably on it rather than refuse by name.
@@ -191,7 +191,7 @@ let
 
     else if tag == "subkind" then
       # The `kind` arm's guards, then the node's kind or one of its transitive ancestors decided as
-      # `sel.kind` decides (den-hoag-l0y). The ancestor map is keyed by mark: a miss is `false`, and a
+      # `sel.kind` decides. The ancestor map is keyed by mark: a miss is `false`, and a
       # hit is decided by `kindEq`, so a same-named parent at another mark never matches and an
       # open-content twin in the lineage is refused by name rather than admitted by its mark. One
       # lookup per node, and one `sealedCollisionEq` on a hit only. A projection with no map cannot
@@ -224,7 +224,7 @@ let
       # coordinate. Coordinate-blind context throws, the identity-blind twin; a
       # cell lacking the dimension is a legitimate heterogeneous union → false; a
       # coordinate value without id_hash throws on the `.id_hash` access (malformed).
-      # At an equal stamp the coordinate is decided as `entity` decides (den-hoag-8hqx0): the
+      # At an equal stamp the coordinate is decided as `entity` decides: the
       # selector's kind admitted by shape, the empty-sealed shortcut, then `entityEq` against the
       # context's per-dimension kind (`adapters.product.mkContext`'s `kinds`, published as the
       # context field `coordKinds`). That kind is read only there, so the per-cell cost is unchanged.

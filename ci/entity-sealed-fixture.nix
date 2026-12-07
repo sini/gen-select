@@ -1,4 +1,4 @@
-# den-hoag-l0y (β): the sealed-collision fixture both test planes read (./tests/entity-sealed.nix
+# The sealed-collision fixture both test planes read (./tests/entity-sealed.nix
 # for the decided arms, ./tests-error.nix `entity-sealed` for the refusals by message). It lives
 # outside ./tests because every file there is a test module.
 #
@@ -72,7 +72,7 @@ let
     s2 = kS2;
     a = kA;
   };
-  # den-hoag-8hqx0: the same pair as COORDINATES. A product factor is one registry, so one kind per
+  # The same pair as COORDINATES. A product factor is one registry, so one kind per
   # dimension: `host` over `kS2`'s registry (cells `cs2`, `cs2z`), or over `kA`'s (cell `ca`).
   # `coordsFor` has gen-product's `coordsOf` shape (nodeId -> { <dim> = entry; }), which is the whole
   # of what the adapter reads; gen-demo's refusals row drives a real gen-product space.
@@ -114,7 +114,7 @@ in
     a
     nodes
     ;
-  # product contexts (den-hoag-8hqx0): kind-bearing, kind-blind, the migrated factor both ways, a
+  # product contexts: kind-bearing, kind-blind, the migrated factor both ways, a
   # context declaring an accessor in flight (so `sel.not` clears it), and a kind NAME as `kinds`
   prod = mkProd prodCells { kinds.host = kS2; };
   prodBlind = mkProd prodCells { };

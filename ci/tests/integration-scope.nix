@@ -4,8 +4,8 @@
 # exact path the 2026-06-09 readiness audit found untested. Test-tier deps reach through
 # the gen hub; the library stays Class A.
 #
-# ★ `sel.kind` OVER A gen-scope GRAPH COMPARES THE KIND VALUE ITS NODES CARRY (den-hoag-l0y, arm
-# (B′)): a gen-scope kind declares its gen-schema value (`mkKind { kindValue = schema.host; }`) and
+# ★ `sel.kind` OVER A gen-scope GRAPH COMPARES THE KIND VALUE ITS NODES CARRY:
+# a gen-scope kind declares its gen-schema value (`mkKind { kindValue = schema.host; }`) and
 # every node of it carries that value. The hand-built roots below carry none, so their four kind
 # cells stay refusal cells, each beside the live `attrs` arm over the same graph and position; the
 # `kinded` cells at the end are the positive half, over a scope `mkRoots` built.
@@ -50,7 +50,7 @@ let
   staleSini = (mkEval 5000).config.users.sini;
 
   # Real gen-scope root descriptors; node types set to kind names; entries written to
-  # decls.<id>.registration (a den-hoag-shaped registration convention; ctx below supplies
+  # decls.<id>.registration (a framework-shaped registration convention; ctx below supplies
   # entryFor explicitly since scope.nix's default no longer reads it).
   roots = {
     "host:axon" = {
@@ -101,7 +101,7 @@ let
         nodeOrder = builtins.attrNames roots;
       };
 
-  # Explicit entryFor: these roots simulate a den-hoag-shaped consumer (identity
+  # Explicit entryFor: these roots simulate a framework-shaped consumer (identity
   # stashed under decls.registration), so entryFor's framework-agnostic default
   # (scope.nix) would not find it — the default now reads only the node's own
   # top-level id_hash, mirroring the registry adapter's entryFor default.

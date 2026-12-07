@@ -2,7 +2,7 @@
 # additive enrichment). Mock { node, childrenIds } — the real gen-scope.eval path is
 # integration-scope.
 #
-# ★ `sel.kind` OVER THIS ADAPTER IS REFUSED (den-hoag-l0y). A gen-scope node's `kind` is a positional
+# ★ `sel.kind` OVER THIS ADAPTER IS REFUSED. A gen-scope node's `kind` is a positional
 # NAME, not a kind declaration, and kinds are keyed by minted identity; what a gen-scope node's kind
 # declaration IS is an open ruling, so until it lands the projection's `kind` refuses by name. The
 # three cells that asserted a positive kind match here are refusal cells, each with the live arm that
@@ -55,7 +55,7 @@ let
   base = {
     node = id: nodeMap.${id};
     childrenIds = _: throw "childrenIds unused in these tests";
-    # Explicit: these fixtures simulate a den-hoag-shaped consumer (identity
+    # Explicit: these fixtures simulate a framework-shaped consumer (identity
     # stashed under decls.registration, not the node's own top-level id_hash), so
     # entryFor's framework-agnostic default (scope.nix) would not find it.
     entryFor = id: nodeMap.${id}.decls.registration or null;

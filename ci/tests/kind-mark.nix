@@ -59,7 +59,7 @@ in
   };
 
   # ★ THE PAYLOAD STAYS STRUCTURALLY COMPARABLE. It carries the minted identity, the display name
-  # and the sealed subjects (den-hoag-l0y (a)) — never the kind value itself — so a kind selector
+  # and the sealed subjects — never the kind value itself — so a kind selector
   # nested under a combinator still dedups through `selectorEq`'s structural `==` fall-through.
   # The arms are driven ACROSS TWO SCHEMA EVALUATIONS, which is what gives them teeth.
   #

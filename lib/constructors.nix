@@ -75,7 +75,7 @@ rec {
   # would make Nix `==` on selectors throw, destroying the structural-equality/dedup
   # property every other constructor has.
   #
-  # ★ THE ENTRY'S KIND COMES FIRST (den-hoag-l0y (β)): `sel.entity kindValue entry`. gen-schema
+  # ★ THE ENTRY'S KIND COMES FIRST: `sel.entity kindValue entry`. gen-schema
   # mints `id_hash` over the kind's MARK, and a mark is minted with a sealed marker at every
   # sealed component, so two kinds differing only there share a mark and their instances share a
   # stamp. The stamp alone therefore cannot decide; the payload stores the kind's KEY
@@ -87,7 +87,7 @@ rec {
   # sealed-colliding with `s1`'s own kind, carries `k2`'s sealed subjects, and nothing in `s1` names
   # its own, because a gen-schema entry carries its stamp and not its kind. At an equal mark the kind
   # is taken on the caller's word. What would have to change: the entry would have to carry its kind
-  # (arm (i) of den-hoag-l0y (β), rejected at +19 thunks per instance on every instance), which is a
+  # (rejected at +19 thunks per instance on every instance), which is a
   # gen-schema change. `adapters.product.coord` states the same residue at its own declaration.
   entity =
     kindValue:
@@ -131,8 +131,8 @@ rec {
   # the mint-backed mark gen-schema stamps at construction (`__mint.minted`, ADR-0034),
   # which is the same read `mkInstanceRegistry` and its three siblings now take.
   #
-  # ★ THE KEY IS THE MINTED IDENTITY, NEVER THE NAME (owner-ruled 2026-09-25, den-hoag-l0y
-  # (a)). Two kinds sharing a name are two declarations whenever gen-schema's own `kindEq`
+  # ★ THE KEY IS THE MINTED IDENTITY, NEVER THE NAME (owner-ruled
+  # 2026-09-25). Two kinds sharing a name are two declarations whenever gen-schema's own `kindEq`
   # says so, and a name key conflated them. The payload is ./default.nix's `kindKey`:
   # `identity` (the mark, a shared thunk, so constructing a selector forces nothing),
   # `name` (display and errors only) and `sealed` (the sealed subjects `kindEq` reads).
@@ -146,7 +146,7 @@ rec {
   kind = kindSelector "kind";
 
   # Subkind selector: a node whose kind is `kindValue` or has it among its transitive ancestors
-  # (den-hoag-l0y; owner ruling Q3 "a": a new operator, and `sel.kind` stays exact). Admitted through
+  # (owner-ruled: a new operator, and `sel.kind` stays exact). Admitted through
   # `sel.kind`'s door with the same payload, `kindKey`, under its own tag. The match looks the
   # selector's mark up in the node's ancestor map and decides a hit by `kindEq`, as `sel.kind`
   # decides: a parent of the same name at another mark is not the kind, and an open-content twin in
@@ -264,7 +264,7 @@ rec {
       # open-content twin that `kindEq` refuses by name.
       kindEq "gen-select: selectorEq" a b
     else if a.__sel == "coord" && b.__sel == "coord" then
-      # The coordinate is an entity at one position (den-hoag-8hqx0): the dimension, then `entity`'s
+      # The coordinate is an entity at one position: the dimension, then `entity`'s
       # decision under a site string of its own, which names the coordinate.
       a.dim == b.dim
       && a.id_hash == b.id_hash

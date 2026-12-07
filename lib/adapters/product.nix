@@ -14,7 +14,7 @@
 let
   # coord dim kind entry — the vertex-membership predicate of the sub-product fixing `dim` at the
   # entity `entry` DECIDES AN ENTITY IDENTITY at one position, which is `sel.entity`'s decision, so it
-  # takes the entry's kind exactly as `sel.entity` does (den-hoag-8hqx0; ADR-0034). gen-schema mints
+  # takes the entry's kind exactly as `sel.entity` does (ADR-0034). gen-schema mints
   # `id_hash` over the kind's MARK, and two kinds differing only at a sealed component share a mark,
   # so their instances at equal keys share a stamp: the stamp alone cannot decide. The payload stores
   # the kind's KEY (../default.nix `kindKey`) beside the stamp, and the match and `selectorEq` decide
@@ -31,7 +31,7 @@ let
   # with `k2` sealed-colliding with `s1`'s own kind, carries `k2`'s sealed subjects, and nothing in
   # `s1` names its own, because a gen-schema entry carries its stamp and not its kind. At an equal
   # mark the selector's kind is therefore taken on the caller's word. What would have to change: the
-  # entry would have to carry its kind (den-hoag-l0y (β) arm (i), rejected at +19 thunks per instance
+  # entry would have to carry its kind (rejected at +19 thunks per instance
   # on every instance), which is a gen-schema change. A kind at a DIFFERENT mark is refused by
   # `entityEq` wherever the other side's kind is in hand; on a migrated selector the match reads no
   # node kind, and the stamp decides (the same residue as `sel.entity`'s).
@@ -118,7 +118,7 @@ in
       # dim -> the kind VALUE of that factor's coordinates. A factor is one registry, so one kind
       # per dimension. Projected once as kind keys, published as the context field `coordKinds`
       # (shared references, so the digest is paid per kind and nothing is minted; a per-cell `data`
-      # projection measured +10 to +17 B per cell for a constant, den-hoag-8hqx0 §2.3).
+      # projection measured +10 to +17 B per cell for a constant).
       #
       # ★ REQUIRED IN EFFECT FOR A FACTOR OF A COMPARED KIND. A dimension absent here is kind-blind.
       # A coord selector reads the node's kind only at an equal stamp whose kind has sealed

@@ -4,7 +4,7 @@
 # through `extraModules` in ../flake.nix, so nothing depends on a filter predicate.
 #
 # O3/O9 of specs/2026-09-16-gen-select-adapter-defaults-spec.md §3 — the caller-function-
-# totality falsifier cells (den-hoag-g8lo): a CLOSED-PATTERN formal (`{ id }: …`) has its arity
+# totality falsifier cells: a CLOSED-PATTERN formal (`{ id }: …`) has its arity
 # erased by `functionArgs`, so no door built from `isFunction`/`isAttrs` can distinguish it from
 # an open one, and calling it with the plain string `id` this library always passes raises Nix's
 # own "expected a set but found a string" TypeError — a raw interpreter abort, not a `throw`,
@@ -36,7 +36,7 @@ let
     options = { };
   };
 
-  # den-hoag-l0y: two `host` kinds whose only difference is an option typed with a nixpkgs
+  # Two `host` kinds whose only difference is an option typed with a nixpkgs
   # `lib.types` type — unmigrated, so the component is SEALED and the two mint one mark.
   mkHost = d: (genSchema.evalSchema { } [ { config.schema.host.options = d; } ]).host;
   kS = mkHost { addr = genMerge.mkOption { type = lib.types.str; }; };
@@ -67,7 +67,7 @@ let
     childrenIds = _: [ ];
   };
 
-  # den-hoag-l0y (β): the sealed-collision fixture, shared with ./tests/entity-sealed.nix.
+  # The sealed-collision fixture, shared with ./tests/entity-sealed.nix.
   F = import ./entity-sealed-fixture.nix {
     inherit
       lib
@@ -107,7 +107,7 @@ let
     entryFor = id: if id == "host:axon" then { name = "axon"; } else null;
   };
   # The fixture's `note` carries a default, open content gen-schema seals per construction
-  # (den-hoag-egei0), so the pair differs at both components and the refusal names both.
+  # so the pair differs at both components and the refusal names both.
   sealedMsgAt =
     comps: site:
     "^gen-select: ${site}: two declarations of 'host' mint one identity and are unequal only at sealed component\\(s\\) ${comps}: a sealed component is compared by its seal, the whole value under Nix `==`, where two separately built functions are never equal, so two separate constructions are refused even where the values they compute are equal; a sealed component has no identity, because identity is minted from inert structure alone";
@@ -116,7 +116,7 @@ let
   twinMsg = sealedMsgAt "'open\\.options\\.note\\.default'";
   typeMsg = sealedMsgAt "'options\\.note\\.type'";
 
-  # den-hoag-egei0: the PURE type collision, E2s's original subject. `note` carries no default and
+  # The PURE type collision, E2s's original subject. `note` carries no default and
   # no other open content, so its twin decides and the refusal names the type alone.
   T =
     let
@@ -171,7 +171,7 @@ let
     "^gen-select: sel\\.entity expects the entry's kind value first \\(sel\\.entity schema\\.host hosts\\.axon\\): a gen-schema kind value carrying a mint-backed mark \\(`__mint\\.minted`; a kind's identity comes only from the one mint\\); got ${got}\\.$";
 in
 {
-  # den-hoag-l0y (β): `sel.entity kindValue entry`'s admission refusals. Three refusals now share
+  # `sel.entity kindValue entry`'s admission refusals. Three refusals now share
   # one call site (the kind first, then the entry, then the context), so each cell pins WHICH one
   # fired: a `.success == false` cell passes on whichever argument refuses first. Each carries a
   # live control under `tryEval` in the same cell (the kind-mark group's measured reason).
@@ -272,12 +272,12 @@ in
     };
   };
 
-  # den-hoag-l0y (β): the sealed collision, E1–E6. ./tests/entity-sealed.nix pins the decided arms;
+  # The sealed collision, E1–E6. ./tests/entity-sealed.nix pins the decided arms;
   # these pin WHICH refusal fired, since three refusals (sealed components, different marks,
   # kind-blind) can now reach one equal stamp.
   flake.testsError.entity-sealed = {
-    # E1 · Controls: the separately evaluated twin refuses (its `note` default is open content,
-    # den-hoag-egei0), another instance decides false.
+    # E1 · Controls: the separately evaluated twin refuses (its `note` default is open content),
+    # another instance decides false.
     test-e1-selectorEq-sealed-collision = {
       expr =
         assert
@@ -289,7 +289,7 @@ in
         msg = sealedMsg "selectorEq";
       };
     };
-    # E2 · Controls: the entity's own node decides true; its twin's node refuses (den-hoag-egei0).
+    # E2 · Controls: the entity's own node decides true; its twin's node refuses.
     test-e2-match-sealed-collision = {
       expr =
         assert
@@ -303,7 +303,7 @@ in
     };
     # E2s · the selection over the fixture refuses rather than return ["s1" "s1t" "s2"]. It now pins
     # the TWIN refusal: `s1t` is reached before `s2`, and a twin of a declaration carrying open
-    # content refuses at its `open.*` path alone (den-hoag-egei0). The type collision this cell was
+    # content refuses at its `open.*` path alone. The type collision this cell was
     # written for is E2s-type's, over a fixture with no open content. Control: the migrated
     # entity's selection decides.
     test-e2s-selection-sealed-collision = {
@@ -395,7 +395,7 @@ in
     };
   };
 
-  # den-hoag-8hqx0: `adapters.product.coord dim kind entry` at the sealed collision, and the doors
+  # `adapters.product.coord dim kind entry` at the sealed collision, and the doors
   # around it. ./tests/coord-sealed.nix pins the decided arms; these pin WHICH refusal fired. C1–C3
   # are pinned by the sealed-collision sentence and not by `.success`: a build that dropped the
   # context's kind projection refuses the same three cells under the kind-blind message instead.
@@ -425,8 +425,8 @@ in
       };
     in
     {
-      # C1 · Controls: the separately evaluated twin refuses (its `note` default is open content,
-      # den-hoag-egei0), another instance decides false.
+      # C1 · Controls: the separately evaluated twin refuses (its `note` default is open content),
+      # another instance decides false.
       test-c1-selectorEq-sealed-collision = {
         expr =
           assert
@@ -655,7 +655,7 @@ in
   # green for the wrong one the moment any refusal appeared. What must hold is that the message
   # names the mark, which is now the thing the guard actually reads.
   flake.testsError.kind-mark = {
-    # den-hoag-1a4f6 K1 · a kind value with a mark and no completion stamp is refused by name at the
+    # A kind value with a mark and no completion stamp is refused by name at the
     # selector, as gen-schema's `kindEq` refuses it. Control: the stamped kind decides `true`.
     test-stampless-kind-refused-at-the-selector = {
       expr =
@@ -724,7 +724,7 @@ in
     };
   };
 
-  # den-hoag-l0y: kinds are keyed by MINTED identity. Each cell pins WHICH refusal fired, and each
+  # Kinds are keyed by MINTED identity. Each cell pins WHICH refusal fired, and each
   # carries a live control under `tryEval` in the same cell (the kind-mark group's measured reason:
   # a bare control whose own refusal matched the pinned message would pass a door that refused
   # everything).
@@ -839,7 +839,7 @@ in
   };
 
   flake.testsError.adapter-totality = {
-    # PF-a (den-hoag-8hqx0 landing gate) · `coordsFor` returning a non-attrset, reached THROUGH the
+    # `coordsFor` returning a non-attrset, reached THROUGH the
     # matcher with a well-formed three-argument coord: pinned by the context door's message, so a throw
     # from anywhere else (the kind-position refusal, say) cannot pass it. Control: the
     # same selector over a well-formed context decides.
@@ -1022,7 +1022,7 @@ in
       };
     };
 
-  # den-hoag-l0y U3: `sel.subkind`'s refusals, each pinning WHICH refusal fired, each with a live
+  # `sel.subkind`'s refusals, each pinning WHICH refusal fired, each with a live
   # control under `tryEval` in the same cell (the kind-mark group's measured reason).
   flake.testsError.subkind =
     let
@@ -1130,7 +1130,7 @@ in
       };
     };
 
-  # den-hoag-7gp66 row 13 (R10 rule 2): `matches` refuses a non-selector by name, catchably, naming
+  # R10 rule 2: `matches` refuses a non-selector by name, catchably, naming
   # the door. Control: the same context answers a real selector.
   flake.testsError.grammar-renames =
     let
@@ -1163,7 +1163,7 @@ in
       };
     };
 
-  # den-hoag-mr6xf: `adapters.program.bodies` refuses a non-selector and a non-string atom by name.
+  # `adapters.program.bodies` refuses a non-selector and a non-string atom by name.
   # Each cell's live control is the same call well-formed, asserted before the refusal.
   flake.testsError.adapter-program = {
     test-bodies-refuses-a-non-selector = {

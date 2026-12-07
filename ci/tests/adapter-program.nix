@@ -1,4 +1,4 @@
-# `adapters.program.bodies` (den-hoag-mr6xf): solving the emitted rules equals evaluating the
+# `adapters.program.bodies`: solving the emitted rules equals evaluating the
 # selector. Two arms, and the second is the one that discriminates a Kleene-unsound compile:
 #   · 2-valued — each leaf's truth read by `matches` at every context of a 7-bit family, asserted
 #     to the program, and the head's flag compared with `matches` on the whole selector;

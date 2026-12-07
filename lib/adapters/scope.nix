@@ -89,7 +89,7 @@
                       e.id_hash
                     else
                       throw "gen-select: entryFor returned a value without id_hash for node ${id}; a registry entry must carry id_hash.";
-                  # The node's KIND VALUE (den-hoag-l0y, arm (B′)): gen-scope stamps the value
+                  # The node's KIND VALUE: gen-scope stamps the value
                   # its kind declares (`mkKind { kindValue = schema.<kind>; }`) on every node of
                   # that kind as the record field `kindValue`, and this projects its key exactly
                   # as the registry adapter does (`normalizeKind`/`projectedKindKey`), so `sel.kind` compares

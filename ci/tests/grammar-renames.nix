@@ -1,6 +1,6 @@
-# The grammar's L1 rows here (den-hoag-7gp66).
+# The grammar's L1 rows here.
 # - R10 rule 3: `any` is `anyOf` (gen-prelude's `any` is nixpkgs' `lib.any`). The old name is no
-#   published name (den-hoag-ufv7b).
+#   published name.
 # - R8: `adapters.product.mkContext`'s `cellIds` is `nodeIds`. A retired field is carried nowhere;
 #   the door's formals are native and closed, so the old field aborts uncatchably until that door
 #   moves to `prelude.door` (stated, not cell-gated).

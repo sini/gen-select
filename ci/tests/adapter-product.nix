@@ -1,7 +1,7 @@
 # P1 (coordinate matching), P2 (slice conjunction), P3 (coordinate-blind loud; missing
 # dims quiet), plus coord construction (E3-analog) and coord equality (E7). Mock entries
 # as coordinates — coord reads only the entry's id_hash + name. Its KIND is the second argument
-# (den-hoag-8hqx0) and comes out of a real schema: a bare attrset is precisely the value the mark
+# and comes out of a real schema: a bare attrset is precisely the value the mark
 # exists to refuse. Both kinds are migrated (no sealed components), so a coordinate decides on its
 # stamp; the sealed collision is ./coord-sealed.nix's.
 {
@@ -189,7 +189,7 @@ in
         __sel = "coord";
         dim = "host";
         id_hash = "h-axon";
-        # The coordinate's kind KEY (den-hoag-8hqx0), the same record a kind selector carries.
+        # The coordinate's kind KEY, the same record a kind selector carries.
         kind = {
           identity = kH.__mint.minted;
           name = "host";

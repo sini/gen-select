@@ -1,4 +1,4 @@
-# den-hoag-8hqx0: `adapters.product.coord dim kind entry` at a SEALED COLLISION. The coordinate
+# `adapters.product.coord dim kind entry` at a SEALED COLLISION. The coordinate
 # decides an entity identity at one position, so it owes `sel.entity`'s decision (ADR-0034). The
 # oracle table as DECIDED arms, every refusal read through `tryEval` (so "REFUSED" also says
 # catchable). Which refusal fired is pinned by message in ../tests-error.nix `coord-sealed`; this
@@ -66,7 +66,7 @@ in
     };
 
     # C1 · selectorEq at the sealed pair refuses, and so does K1 the separately evaluated twin: its
-    # `note` carries a default, open content gen-schema seals per construction (den-hoag-egei0). X3
+    # `note` carries a default, open content gen-schema seals per construction. X3
     # the sealed coordinate against itself, K5 a migrated coordinate: true. Another instance, a
     # different stamp (K6) and a different dimension (K7): false.
     test-c1-selectorEq = {

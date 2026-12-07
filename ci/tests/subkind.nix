@@ -1,5 +1,5 @@
 # `sel.subkind k` matches a node whose kind is `k` or has `k` among its transitive ancestors
-# (den-hoag-l0y U3; owner ruling Q3 "a": a new operator, `sel.kind` stays exact). The node's ancestor
+# (owner-ruled: a new operator, `sel.kind` stays exact). The node's ancestor
 # map is gen-schema's `__kindAncestors`, keyed by mark, projected by each adapter beside the kind key;
 # a hit is decided by `kindEq`, as `sel.kind` decides. Every cell carries the arm that a library
 # which refused, or never matched, everything would fail.

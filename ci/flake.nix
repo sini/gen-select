@@ -15,7 +15,7 @@
     # gen-algebra is the library's OWN dependency (not a test-tier one): ../lib takes it as
     # a named argument, so the ci flake must supply the same input the root flake does.
     gen-algebra.url = "github:sini/gen-algebra";
-    # TEST-TIER: `adapters.program`'s cells solve the bodies it emits (den-hoag-mr6xf), so they
+    # TEST-TIER: `adapters.program`'s cells solve the bodies it emits, so they
     # need gen-program and the substrate it is applied to, read through gen-scope's own pins.
     gen-program.url = "github:sini/gen-program";
     gen-program.inputs.gen-scope.follows = "gen-scope";
@@ -63,7 +63,7 @@
           algebra
           ;
       };
-      # den-hoag-g8lo's mode-D falsifier cells (a closed-pattern coordsFor/entryFor formal
+      # The mode-D falsifier cells (a closed-pattern coordsFor/entryFor formal
       # calling this library's own `id` string, "expected a set but found a string") genuinely
       # abort: the batch asserter behind checks.default forces every `flake.tests` expr
       # unconditionally and would crash on them rather than fail a cell. Second output instead.

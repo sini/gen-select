@@ -1,7 +1,7 @@
 # The seam's second read of a gen-schema kind value: is it the value its schema built?
 #
 # gen-schema closes each kind value over itself (`__kindSelf`, a function returning the value the
-# schema's merge built; den-hoag-1a4f6). A `//` over a kind value copies its mark and its witness
+# schema's merge built). A `//` over a kind value copies its mark and its witness
 # unchanged, so the copy's witness still returns the original, and the copy is told from the value by
 # Nix `==` against its own witness. It mints nothing: it is ADR-0034's sealed limb, the reified value
 # compared under `==`. gen-schema's `kindEq` refuses a kind value this answers `false` for, and

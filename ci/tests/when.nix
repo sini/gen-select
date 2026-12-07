@@ -6,7 +6,7 @@
 }:
 let
   sel = genSelect;
-  # `sel.entity` takes the entry's kind first (den-hoag-l0y (β)); the one control below that builds
+  # `sel.entity` takes the entry's kind first; the one control below that builds
   # entity selectors needs a real kind, and a migrated one, so equal stamps decide without a node.
   kindUnit =
     (genSchema.evalSchema { } [
@@ -164,7 +164,7 @@ in
     # under any other key does. The pair is two copies of ONE value, so every other field
     # shares its slot and compares equal on every evaluator, and the poisoned key is
     # where the comparison has to go. Reds on a gen-algebra that still excludes the
-    # retired field (den-hoag-6orb8 A1).
+    # retired field.
     test-sealed-comparison-compares-every-field = {
       expr =
         let
