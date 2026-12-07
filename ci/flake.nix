@@ -3,8 +3,8 @@
     gen-harness.url = "github:sini/gen-harness";
     # TEST-TIER dependencies (the integration + registry-identity groups need real
     # gen-scope.eval results and real gen-schema instances). These are CI-harness inputs and
-    # NOT library dependencies — the library itself (../lib) takes exactly one, gen-algebra,
-    # declared separately below. gen-schema follows the top-level gen-merge so the merge that
+    # NOT library dependencies — the library itself (../lib) takes two, gen-algebra and
+    # gen-prelude, declared separately below. gen-schema follows the top-level gen-merge so the merge that
     # builds instances is the same one gen-schema's registries evaluate under.
     gen-scope.url = "github:sini/gen-scope";
     gen-merge.url = "github:sini/gen-merge";
@@ -15,6 +15,10 @@
     # gen-algebra is the library's OWN dependency (not a test-tier one): ../lib takes it as
     # a named argument, so the ci flake must supply the same input the root flake does.
     gen-algebra.url = "github:sini/gen-algebra";
+    # gen-prelude is the library's OTHER own dependency (the shared door check). It is the one
+    # gen-scope resolves, so the test graph holds one gen-prelude revision, the one gen-program's
+    # follows below already reads.
+    gen-prelude.follows = "gen-scope/gen-prelude";
     # TEST-TIER: `adapters.program`'s cells solve the bodies it emits, so they
     # need gen-program and the substrate it is applied to, read through gen-scope's own pins.
     gen-program.url = "github:sini/gen-program";
@@ -34,16 +38,18 @@
       gen-merge,
       gen-algebra,
       gen-program,
+      gen-prelude,
       ...
     }:
     let
       algebra = gen-algebra.lib;
-      genSelect = import ../lib { inherit algebra; };
+      prelude = gen-prelude.lib;
+      genSelect = import ../lib { inherit algebra prelude; };
       genScope = gen-scope.lib;
       genSchema = gen-schema.lib;
       genMerge = gen-merge.lib;
       genProgram = import (gen-program + "/lib") {
-        prelude = gen-scope.inputs.gen-prelude.lib;
+        inherit prelude;
         scope = genScope;
         inherit algebra;
         identity = gen-scope.inputs.gen-identity.lib;
@@ -61,6 +67,7 @@
           genMerge
           genProgram
           algebra
+          prelude
           ;
       };
       # The mode-D falsifier cells (a closed-pattern coordsFor/entryFor formal

@@ -23,23 +23,11 @@
   kindEq,
   entityEq,
   selectorKind,
+  # gen-prelude's `checkRequired`, the one shared check: a record door refuses a non-set and a
+  # missing field by name, reading `<door>: … (in prelude.checkRequired)`.
+  checkRequired,
 }:
 let
-  # gen-prelude's `checkRequired`, restated: a record door refuses a non-set and a missing field
-  # by name, reading `<door>: … (in <construct>)`. Not exported.
-  checkRequired =
-    door: required: record:
-    let
-      quoted = builtins.concatStringsSep ", " (map (n: "'${n}'") required);
-      missing = builtins.filter (f: !(record ? ${f})) required;
-    in
-    if !builtins.isAttrs record then
-      throw "${door}: the argument must be an attrset, not a ${builtins.typeOf record} (required: ${quoted}) (in gen-select.checkRequired)"
-    else if missing != [ ] then
-      throw "${door}: required field '${builtins.head missing}' is missing (required: ${quoted}) (in gen-select.checkRequired)"
-    else
-      record;
-
   # The door `sel.kind` and `sel.subkind` share: a kind value carrying gen-schema's mark, stored as its
   # `kindKey` under the constructor's tag.
   kindSelector =

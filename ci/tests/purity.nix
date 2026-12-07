@@ -1,5 +1,11 @@
 # Purity invariant (gen-prelude design §5). gen-select is nixpkgs-free — no nixpkgs.lib and
-# no module-system tier — and its library dependency budget is EXACTLY ONE: gen-algebra.
+# no module-system tier — and its library dependency budget is EXACTLY TWO, by contents:
+# gen-algebra and gen-prelude.
+#
+# ★ THE BUDGET WIDENED KNOWINGLY, ONCE MORE, AND THE PIN WIDENED WITH IT. gen-prelude entered so the
+# adapters' doors and the root refuse through the ONE shared check (R5) instead of a restated copy;
+# the copy this library carried retired in the same change. The pin stays a CONTENTS pin, so a third
+# input, or a swap of either for another, still reds.
 #
 # ★ THE INVARIANT NARROWED KNOWINGLY, AND THE TEST NARROWED WITH IT. This suite used to
 # forbid `gen-algebra` outright, because gen-select vendored the identity-regime discipline
@@ -9,8 +15,8 @@
 #
 # ★ A BAN THAT JUST LOSES A TOKEN IS WEAKER THAN WHAT IT REPLACED, so the token ban is
 # paired with a POSITIVE arm: the root flake's declared inputs must be EXACTLY
-# [ "gen-algebra" ]. Dropping the token alone would let a SECOND library dependency in
-# unnoticed, which is the thing the original invariant actually protected.
+# [ "gen-algebra" "gen-prelude" ]. Dropping the token alone would let a further library
+# dependency in unnoticed, which is the thing the original invariant actually protected.
 #
 # Scope: lib/**.nix + the root flake.nix + default.nix (the library + its entries).
 # NOT ci/ — the test harness legitimately uses nixpkgs.lib (including, here, to scan).
@@ -119,8 +125,8 @@ let
   sources = strip rawSources;
 
   # Tokens signalling a nixpkgs-lib tether or the module-system tier. `gen-algebra` is no
-  # longer among them — it is the one declared dependency, and the arm below is what keeps
-  # that a budget of ONE rather than an open door.
+  # longer among them — it is a declared dependency, and the arm below is what keeps the budget
+  # at exactly its two declared dependencies rather than an open door.
   forbidden = [
     "nixpkgs" # a nixpkgs flake input / reference
     "lib." # any nixpkgs lib call (lib.types, lib.genAttrs, …)
@@ -136,14 +142,20 @@ let
   # which let a CI artefact set the extent of a check on the library — the inverted direction.
   # ci exists in service of the libraries, so the library's own `flake.nix` is the source.
   declaredInputs = builtins.attrNames (import ../../flake.nix).inputs;
+  # The budget, BY CONTENTS: a count is satisfied by swapping one dependency for another.
+  dependencyBudget = [
+    "gen-algebra"
+    "gen-prelude"
+  ];
+  withinBudget = names: names == dependencyBudget;
 
   # scan : [ { name; code; } ] -> [ "file: 'tok'" ]. Factored out of `violations` so the detector
   # cell below runs THE SAME call over the same source list with one entry appended, rather than a
   # second copy of the predicate that could drift from this one.
   #
   # The live counterpart to `forbidden`: the name this library reaches for where a tether would reach
-  # for nixpkgs lib. gen-algebra is gen-select's ONE declared input — the cell below pins that it is
-  # exactly one — and it is the dependency taken so the vendored copy could be dropped without
+  # for nixpkgs lib. gen-algebra is one of gen-select's two declared inputs — the cell below pins
+  # them by contents — and it is the dependency taken so the vendored copy could be dropped without
   # acquiring `nixpkgs.lib`, so `algebra` is the positive dual of the ban above rather than a token
   # that happens to be present. The seven sources outside the list are outside it BY CONSTRUCTION:
   # the four `lib/adapters/*` modules take the already-built combinators (`{ matches }`, `{ and }`)
@@ -246,9 +258,33 @@ in
 
   # THE DEPENDENCY BUDGET, pinned by contents rather than by count — a count is satisfied by
   # swapping one dependency for another, which is not the property.
-  flake.tests.purity.test-library-declares-exactly-one-dependency = {
+  flake.tests.purity.test-library-declares-exactly-its-two-dependencies = {
     expr = declaredInputs;
-    expected = [ "gen-algebra" ];
+    expected = dependencyBudget;
+  };
+
+  # The budget predicate is shown able to say no, on the root flake's own declared inputs with one
+  # change each: an accidental THIRD input, and a SWAP that keeps the count. Both must fall outside.
+  flake.tests.purity.test-control-the-dependency-budget-discriminates = {
+    expr = {
+      declared = withinBudget declaredInputs;
+      third = withinBudget (
+        builtins.attrNames ((import ../../flake.nix).inputs // { gen-scope.url = "github:sini/gen-scope"; })
+      );
+      swapped = withinBudget (
+        builtins.attrNames (
+          builtins.removeAttrs (import ../../flake.nix).inputs [ "gen-prelude" ]
+          // {
+            gen-scope.url = "github:sini/gen-scope";
+          }
+        )
+      );
+    };
+    expected = {
+      declared = true;
+      third = false;
+      swapped = false;
+    };
   };
 
   # ★ THE PREMISE HOLDS OF THE TEXT THAT WAS ACTUALLY SCANNED. This is an absence claim over text

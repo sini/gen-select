@@ -1,5 +1,6 @@
-# gen-select takes ONE library dependency: gen-algebra, for the identity-regime discipline
-# `selectorEq` reads. Nothing else — no nixpkgs.lib, which was always unused.
+# gen-select takes TWO library dependencies: gen-algebra, for the identity-regime discipline
+# `selectorEq` reads, and gen-prelude, for the one shared door check (`prelude.door`,
+# `prelude.checkRequired`). Nothing else — no nixpkgs.lib, which was always unused.
 #
 # ★ THE ZERO-DEPENDENCY CLAIM IS RETIRED KNOWINGLY, not eroded. It held while conservative
 # equality was `a.name == b.name` and the vendored copy really was the "one trivial line"
@@ -9,8 +10,15 @@
 # gen-algebra declares no inputs of its own, so a consumer of gen-select gains a leaf and
 # no closure — which is what makes the edge cheap enough to be worth the consolidation.
 #
-# Takes its dependency as a named argument: `import ./lib { algebra = <gen-algebra.lib>; }`.
-{ algebra }:
+# ★ THE DOOR CHECK IS gen-prelude's, NOT A COPY. The adapters' `mkContext` doors and the record doors
+# `child`/`descendant` refuse through `prelude.door` and `prelude.checkRequired`, the one shared
+# check (R5). The restated `checkRequired` this library used to carry retired with the edge; a second
+# copy of the check is how a refusal and its contract stop agreeing. gen-prelude declares no inputs
+# either, so this edge, too, adds a leaf and no closure.
+#
+# Takes its dependencies as named arguments:
+# `import ./lib { algebra = <gen-algebra.lib>; prelude = <gen-prelude.lib>; }`.
+{ algebra, prelude }:
 let
   # ONE reader of gen-schema's provenance mark, shared by the two kind-admission sites this library
   # has. It is not published: the seam's test is this library's own business, and a second copy in
@@ -153,6 +161,7 @@ let
       selectorKind
       algebra
       ;
+    inherit (prelude) checkRequired;
   };
   match = import ./match.nix {
     inherit
@@ -162,13 +171,20 @@ let
       selectorKind
       ;
   };
-  scopeAdapter = import ./adapters/scope.nix { inherit isSchemaKind projectedKindKey; };
+  scopeAdapter = import ./adapters/scope.nix {
+    inherit isSchemaKind projectedKindKey;
+    inherit (prelude) door;
+  };
   graphAdapter = import ./adapters/graph.nix { inherit (match) matches; };
-  registryAdapter = import ./adapters/registry.nix { inherit isSchemaKind projectedKindKey; };
+  registryAdapter = import ./adapters/registry.nix {
+    inherit isSchemaKind projectedKindKey;
+    inherit (prelude) door;
+  };
   programAdapter = import ./adapters/program.nix { };
   productAdapter = import ./adapters/product.nix {
     inherit (constructors) and;
     inherit isSchemaKind kindKey projectedKindKey;
+    inherit (prelude) door;
   };
 in
 constructors

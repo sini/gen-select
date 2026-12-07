@@ -3,8 +3,8 @@
 # Every other cell here takes `genSelect` from `ci/flake.nix`, which builds it with `import ../lib`
 # from ci's own flake INPUTS, so the root shim is never evaluated and its `ci/flake.lock`-backed
 # defaults are never forced. That is precisely where this library's non-flake contract lives:
-# `import ./. { }` must produce the same library the flake path does, resolving its one dependency
-# from `./ci/flake.lock` with no argument supplied and no search path consulted.
+# `import ./. { }` must produce the same library the flake path does, resolving its two dependencies
+# from `./flake.lock` with no argument supplied and no search path consulted.
 #
 # ★★ THE CALL IS ARITY-DISPATCHED, NOT `import ../.. { }`. A dependency-free library publishes its
 # root as a bare VALUE rather than a function, so the literal application is wrong at those roots by
@@ -12,9 +12,9 @@
 # is the same construct the shim's own `dep` uses.
 #
 # ★★★ THREE CELLS, ONE ORACLE, AND THE FIRST TWO ARE HERMETIC. The obligation is per DEPENDENCY
-# PATH, not per library — this library happens to wire exactly one, but the split still matters: a
-# cell that reds when the one dependency is unreachable measures the same thing whether it is one
-# path or several, and nothing here should carry a coverage figure only a comment states.
+# PATH, not per library — this library happens to wire two, and the split matters: a cell that reds
+# when a dependency is unreachable measures the same thing whether it is one path or several, and
+# nothing here should carry a coverage figure only a comment states.
 #   1. `…-defaults-to-its-own-node` — the WIRED dependency resolves to a node of ITS OWN repository.
 #      `expr` and `expected` are both `mapAttrs` over the shim's own formal-to-path map, so the
 #      domain is whatever the root wires and never a hand-written list.
@@ -57,6 +57,7 @@
 {
   genSelect,
   algebra,
+  prelude,
   lib,
   lockedRepo,
   ...
@@ -89,10 +90,9 @@ let
   # and reds — and it is less than a sibling holding the same set through a live application.
   #
   # ★ THE `throw`s ARE NOT THE GUARD, they are what would make non-hermeticity IMPOSSIBLE rather
-  # than merely detected for such an application: a shim carrying `...` would swallow these keys
-  # unread and unreported. The guard is the cell pair below.
+  # than merely detected for such an application. The guard is the cell pair below.
   entryArgs = {
-    inherit algebra;
+    inherit algebra prelude;
     inputs = { };
     src = segs: throw "the entry cell must not fetch: ${builtins.concatStringsSep "." segs}";
     dep = segs: throw "the entry cell must not build: ${builtins.concatStringsSep "." segs}";
@@ -113,12 +113,18 @@ let
   # nothing below transcribes that rule. So this application is hermetic by CONSTRUCTION and not by
   # luck. It is bound because an argument set written as a literal at `import ../..` is the
   # bare-application shape this domain's structural cells refuse.
+  #
+  # ★ THE ROOT CHECKS ITS ARGUMENTS WITH ITS OWN RESOLVED `prelude`, so `dep` cannot answer prelude's
+  # path with the path itself: `checkOptions` would be selected from a list. It answers that one path
+  # with the suite's real prelude, carrying the path as `__segs`, and `paths` reads it back, so
+  # prelude's path is still read from the shim's own map and nothing is fetched.
+  preludeSegs = [ "gen-prelude" ];
   pathArgs = {
-    dep = segs: segs;
+    dep = segs: if segs == preludeSegs then prelude // { __segs = segs; } else segs;
     wire = args: args;
   };
   seam = import ../.. pathArgs;
-  paths = seam.deps;
+  paths = builtins.mapAttrs (_: v: v.__segs or v) seam.deps;
 
   # ★★★ THE SHIM'S OWN RESOLVER, READ RATHER THAN RETRANSCRIBED. `default.nix` holds the ONE
   # declaration of the `follows` rule in this library and publishes it in the record its body hands
@@ -354,9 +360,8 @@ in
   # ★ IT IS HERMETIC, MEASURED: `builtins.functionArgs` does not force defaults. Reading a signature
   # never reaches the network.
   #
-  # ★ EQUALITY, NOT CONTAINMENT: a key the shim does not declare would be accepted, unread and
-  # unreported under `...`, so containment would pass a stale key forever. Equality reds on it,
-  # loudly, naming it.
+  # ★ EQUALITY, NOT CONTAINMENT: nothing here applies `entryArgs`, so a stale key in it would meet
+  # no root check, and containment would pass it forever. Equality reds on it, loudly, naming it.
   flake.tests.entry.test-the-entry-application-is-total = {
     expr = formalsOf (import ../..);
     expected = builtins.attrNames entryArgs;
@@ -516,19 +521,63 @@ in
   # denominator is taken independently by `…-is-the-libs-own-formals`, so an empty map cannot read as
   # a pass. The sentinels are DISTINCT per formal, so a bag key wired to the wrong formal reds too.
   # It is hermetic: `pathArgs` closes `dep`, and with every formal overridden no default is reached.
+  #
+  # ★ THE `prelude` OVERRIDE IS A PRELUDE, because the root's check applies it: a string there is
+  # refused before the body runs. It carries its sentinel as `__override`, which `expr` reads back.
   flake.tests.entry.test-the-inputs-bag-overrides-every-wired-default =
     let
       overrides = builtins.mapAttrs (formal: _: "the ${formal} override, from the inputs bag") paths;
+      carrier = formal: v: if formal == "prelude" then prelude // { __override = v; } else v;
       bag = builtins.listToAttrs (
         map (formal: {
           name = "gen-" + formal;
-          value = overrides.${formal};
+          value = carrier formal overrides.${formal};
         }) (builtins.attrNames paths)
       );
     in
     {
-      expr = (import ../.. (pathArgs // { inputs = bag; })).deps;
+      expr =
+        builtins.mapAttrs (_: v: v.__override or v)
+          (import ../.. (pathArgs // { inputs = bag; })).deps;
       expected = overrides;
+    };
+
+  # ★★ THE SEAM STILL READS PRELUDE'S PATH, and its `__segs` reader is live. `paths.prelude` is the
+  # list the shim's own `dep` was handed, recovered from the prelude the seam injected; a seam that
+  # stopped answering prelude's path, or a reader that dropped `__segs`, reds here.
+  flake.tests.entry.test-the-seam-still-reads-preludes-path = {
+    expr = {
+      path = paths.prelude;
+      injected = seam.deps.prelude ? checkOptions;
+    };
+    expected = {
+      path = preludeSegs;
+      injected = true;
+    };
+  };
+
+  # ★★★ AN UNDECLARED ROOT ARGUMENT IS CAUGHT (R3). The root refuses it through `prelude.checkOptions`,
+  # a `throw`, so `tryEval` catches it where the closed pattern's `called with unexpected argument`
+  # aborted. `src` throws a sentinel, so a check placed behind `forced` would still be caught here;
+  # the ORDER is held by the exact-text cell in `ci/tests-error.nix`. The control is the same
+  # application without the planted name, which answers.
+  flake.tests.entry.test-an-unknown-root-argument-is-caught =
+    let
+      planted = pathArgs // {
+        src = _: throw "entry: a dependency was resolved before the check";
+        bogus = 1;
+      };
+      caught = args: (builtins.tryEval (builtins.seq (import ../.. args) true)).success;
+    in
+    {
+      expr = {
+        planted = caught planted;
+        control = caught (builtins.removeAttrs planted [ "bogus" ]);
+      };
+      expected = {
+        planted = false;
+        control = true;
+      };
     };
 
   # ★★★ `…-defaults-to-its-own-node` COMPARES A REPOSITORY NAME, SO IT CANNOT TELL WHICH LOCK IT

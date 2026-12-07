@@ -1172,6 +1172,10 @@
         "gen-algebra": "gen-algebra",
         "gen-harness": "gen-harness",
         "gen-merge": "gen-merge",
+        "gen-prelude": [
+          "gen-scope",
+          "gen-prelude"
+        ],
         "gen-program": "gen-program",
         "gen-schema": "gen-schema",
         "gen-scope": "gen-scope_2",

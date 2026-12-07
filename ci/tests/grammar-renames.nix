@@ -2,8 +2,8 @@
 # - R10 rule 3: `any` is `anyOf` (gen-prelude's `any` is nixpkgs' `lib.any`). The old name is no
 #   published name.
 # - R8: `adapters.product.mkContext`'s `cellIds` is `nodeIds`. A retired field is carried nowhere;
-#   the door's formals are native and closed, so the old field aborts uncatchably until that door
-#   moves to `prelude.door` (stated, not cell-gated).
+#   the door is a closed `prelude.door`, so the old field is refused by name, catchably
+#   (`../tests-error.nix`, `closed-doors`).
 # - R10 rule 2: `matches` refuses a non-selector by name and catchably. The other members' values of
 #   the same names (`scope.star`, `merge.types.attrs`, `merge.types.any`, the `builtins.any` primop
 #   gen-prelude re-exports) are the cross-passes.

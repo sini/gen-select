@@ -17,10 +17,26 @@
   genSelect,
   genSchema,
   genMerge,
+  prelude,
   ...
 }:
 let
   sel = genSelect;
+  exactly = msg: "^" + prelude.escapeRegex msg + "$";
+
+  # THE THREE `mkContext` DOORS' FULL RECORDS (every required field, no option), shared by the
+  # closed-door cells at the foot of this file and by `./tests/doors.nix`'s caught twins.
+  doorRecords = import ./door-records.nix;
+  doorContract = name: sel.adapters.${name}.mkContext.__contract;
+  doorAccepted = name: (doorContract name).required ++ (doorContract name).optional;
+
+  # The root, applied with a real prelude, an undeclared name and a `src` that throws a sentinel: the
+  # check must refuse the name before `forced` resolves `algebra` through `src`.
+  rootPlanted = import ../default.nix {
+    inherit prelude;
+    src = _: throw "tests-error rootPlanted: a dependency was resolved before the check";
+    bogus = 1;
+  };
 
   # A REAL kind, for the live control inside each kind-mark cell below.
   schema = genSchema.evalSchema { } [
@@ -954,10 +970,10 @@ in
       );
       missing =
         door: f: req:
-        "^gen-select\\.${door}: required field '${f}' is missing \\(required: ${req}\\) \\(in gen-select\\.checkRequired\\)$";
+        "^gen-select\\.${door}: required field '${f}' is missing \\(required: ${req}\\) \\(in prelude\\.checkRequired\\)$";
       notInt =
         door: req:
-        "^gen-select\\.${door}: the argument must be an attrset, not a int \\(required: ${req}\\) \\(in gen-select\\.checkRequired\\)$";
+        "^gen-select\\.${door}: the argument must be an attrset, not a int \\(required: ${req}\\) \\(in prelude\\.checkRequired\\)$";
     in
     {
       test-child-missing-field-refused = {
@@ -1197,4 +1213,101 @@ in
       };
     };
   };
+
+  # THE `mkContext` DOORS ARE CLOSED DOORS (R5 through `prelude.door`): an unknown field is refused BY
+  # NAME, catchably, with the door named and its accepted set listed, where the native closed
+  # pattern aborted with `called with unexpected argument`. The planted names are the retired
+  # `cellIds` (product, R8's rename of `nodeIds`), `get` (scope) and the misspelt `kindfor`
+  # (registry). The text is composed through `prelude.refusals`, so the cells pin the door, the field
+  # and the accepted set, never the wording. Each arm's live control: the same record without the
+  # planted field constructs, asserted in the cell.
+  flake.testsError.closed-doors =
+    let
+      ok = v: (builtins.tryEval (builtins.seq v true)).success;
+      planted =
+        name: field:
+        let
+          door = sel.adapters.${name}.mkContext;
+          full = doorRecords.${name};
+        in
+        assert ok (door full);
+        builtins.seq (door (full // { ${field} = 1; })) null;
+      unknown =
+        name: field:
+        exactly (
+          prelude.refusals.unknownOption "gen-select.adapters.${name}.mkContext" (doorAccepted name) field
+        );
+      missing =
+        name: field:
+        exactly (
+          prelude.refusals.missingField "gen-select.adapters.${name}.mkContext" (doorContract name).required
+            field
+        );
+    in
+    {
+      test-product-retired-cellIds-is-refused-by-name = {
+        expr = planted "product" "cellIds";
+        expectedError = {
+          type = "ThrownError";
+          msg = unknown "product" "cellIds";
+        };
+      };
+      test-scope-get-is-refused-by-name = {
+        expr = planted "scope" "get";
+        expectedError = {
+          type = "ThrownError";
+          msg = unknown "scope" "get";
+        };
+      };
+      test-registry-kindfor-is-refused-by-name = {
+        expr = planted "registry" "kindfor";
+        expectedError = {
+          type = "ThrownError";
+          msg = unknown "registry" "kindfor";
+        };
+      };
+      # A missing required field is refused by name, and BEFORE the unknown one planted beside it:
+      # the record carries both, so the order `checkRequired` then `checkOptions` is observed.
+      test-scope-a-missing-field-is-refused-before-an-unknown-one = {
+        expr = builtins.seq (sel.adapters.scope.mkContext (
+          builtins.removeAttrs doorRecords.scope [ "node" ] // { get = 1; }
+        )) null;
+        expectedError = {
+          type = "ThrownError";
+          msg = missing "scope" "node";
+        };
+      };
+      test-registry-a-missing-field-is-refused-by-name = {
+        expr = builtins.seq (sel.adapters.registry.mkContext (
+          builtins.removeAttrs doorRecords.registry [ "nodes" ]
+        )) null;
+        expectedError = {
+          type = "ThrownError";
+          msg = missing "registry" "nodes";
+        };
+      };
+      test-product-a-missing-field-is-refused-by-name = {
+        expr = builtins.seq (sel.adapters.product.mkContext (
+          builtins.removeAttrs doorRecords.product [ "nodeIds" ]
+        )) null;
+        expectedError = {
+          type = "ThrownError";
+          msg = missing "product" "nodeIds";
+        };
+      };
+      # THE ROOT (§2.6, R2): an undeclared argument is refused by name through the shared check
+      # BEFORE any other dependency is resolved. `src` throws a sentinel, so a check placed behind
+      # `forced` surfaces the sentinel instead and the anchored match fails.
+      test-an-unknown-root-argument-is-refused-by-name-before-any-dependency = {
+        expr = builtins.seq rootPlanted null;
+        expectedError = {
+          type = "ThrownError";
+          msg = exactly (
+            prelude.refusals.unknownOption "gen-select" (builtins.attrNames (
+              builtins.functionArgs (import ../default.nix)
+            )) "bogus"
+          );
+        };
+      };
+    };
 }

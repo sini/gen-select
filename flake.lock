@@ -15,9 +15,25 @@
         "type": "github"
       }
     },
+    "gen-prelude": {
+      "locked": {
+        "lastModified": 1796284856,
+        "narHash": "sha256-ckGruONkoDGjnVtJ7Oew6YID/jiFafgrN38YSnW1cgQ=",
+        "owner": "sini",
+        "repo": "gen-prelude",
+        "rev": "4db25cf479b66b0413f7d471685c0743f691147d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sini",
+        "repo": "gen-prelude",
+        "type": "github"
+      }
+    },
     "root": {
       "inputs": {
-        "gen-algebra": "gen-algebra"
+        "gen-algebra": "gen-algebra",
+        "gen-prelude": "gen-prelude"
       }
     }
   },
