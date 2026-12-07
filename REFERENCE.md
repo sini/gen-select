@@ -89,7 +89,7 @@ judged at the first application, so an entry given where the kind belongs refuse
   ADR-0034). A string throws; so does an attrset with no mark, which the retired
   `K ? options` shape test admitted. The read never forces the digest. Payload
   `{ __sel = "kind"; identity = K.__mint.minted; name = K.kind; sealed = K.__sealed; }`:
-  the MINTED IDENTITY is the key (den-hoag-l0y, owner ruling (a)); `name` is display-only.
+  the MINTED IDENTITY is the key (owner ruling (a)); `name` is display-only.
 - Matching: `__identity` key absent → **throw**; `null` → `false`; record with
   `kind == null` → **throw** (kind-blind projection); `kind` a name string → **throw** (a
   name is a reference, not a declaration); record → `algebra.sealedCollisionEq` over the
