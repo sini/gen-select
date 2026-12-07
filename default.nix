@@ -96,8 +96,7 @@ let
       # else, but only because the default below reads `{ deps, fetch, lock }: import ./lib deps,`. A cell
       # injecting `dep = segs: segs` alongside `wire = args: args` reads this shim's own formal-to-path
       # map AND its own resolver directly, with nothing fetched, no path restated and no fold
-      # transcribed; its `dep` answers prelude's own path with a real prelude, because the check below
-      # applies it. The record destructures with no `...`, so a drifted body shape is loud at the
+      # transcribed. The record destructures with no `...`, so a drifted body shape is loud at the
       # default; adding `wire` was a widening and breaks no caller, because no caller passes a name this
       # root does not declare (the shared check below refuses one by name).
       wire ?

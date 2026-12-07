@@ -3,7 +3,7 @@
 # gen-algebra and gen-prelude.
 #
 # ★ THE BUDGET WIDENED KNOWINGLY, ONCE MORE, AND THE PIN WIDENED WITH IT. gen-prelude entered so the
-# adapters' doors and the root refuse through the ONE shared check (R5) instead of a restated copy;
+# adapters' doors and the root refuse through the ONE shared check instead of a restated copy;
 # the copy this library carried retired in the same change. The pin stays a CONTENTS pin, so a third
 # input, or a swap of either for another, still reds.
 #

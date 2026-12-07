@@ -1214,10 +1214,10 @@ in
     };
   };
 
-  # THE `mkContext` DOORS ARE CLOSED DOORS (R5 through `prelude.door`): an unknown field is refused BY
+  # THE `mkContext` DOORS ARE CLOSED DOORS (through `prelude.door`): an unknown field is refused BY
   # NAME, catchably, with the door named and its accepted set listed, where the native closed
   # pattern aborted with `called with unexpected argument`. The planted names are the retired
-  # `cellIds` (product, R8's rename of `nodeIds`), `get` (scope) and the misspelt `kindfor`
+  # `cellIds` (product, the old name of `nodeIds`), `get` (scope) and the misspelt `kindfor`
   # (registry). The text is composed through `prelude.refusals`, so the cells pin the door, the field
   # and the accepted set, never the wording. Each arm's live control: the same record without the
   # planted field constructs, asserted in the cell.
@@ -1295,7 +1295,7 @@ in
           msg = missing "product" "nodeIds";
         };
       };
-      # THE ROOT (§2.6, R2): an undeclared argument is refused by name through the shared check
+      # THE ROOT: an undeclared argument is refused by name through the shared check
       # BEFORE any other dependency is resolved. `src` throws a sentinel, so a check placed behind
       # `forced` surfaces the sentinel instead and the anchored match fails.
       test-an-unknown-root-argument-is-refused-by-name-before-any-dependency = {

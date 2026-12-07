@@ -556,7 +556,7 @@ in
     };
   };
 
-  # ★★★ AN UNDECLARED ROOT ARGUMENT IS CAUGHT (R3). The root refuses it through `prelude.checkOptions`,
+  # ★★★ AN UNDECLARED ROOT ARGUMENT IS CAUGHT. The root refuses it through `prelude.checkOptions`,
   # a `throw`, so `tryEval` catches it where the closed pattern's `called with unexpected argument`
   # aborted. `src` throws a sentinel, so a check placed behind `forced` would still be caught here;
   # the ORDER is held by the exact-text cell in `ci/tests-error.nix`. The control is the same

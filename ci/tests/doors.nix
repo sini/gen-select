@@ -1,4 +1,4 @@
-# THE THREE `mkContext` DOORS ARE CLOSED DOORS (R5 through `prelude.door`). Their refusal TEXT is
+# THE THREE `mkContext` DOORS ARE CLOSED DOORS (through `prelude.door`). Their refusal TEXT is
 # pinned in `../tests-error.nix` (`closed-doors`); these cells hold what does not abort:
 #   · an unknown or a missing field is CAUGHT by `tryEval`, where the native closed pattern aborted;
 #   · a well-formed record answers the value it answered before the door (the body is unchanged);
@@ -95,7 +95,7 @@ in
 
   # The same value through the door as through the bare lambda before it: each context's accessor
   # set, and one node's projection. Registry omits `entryFor` and `kindFor`, so their defaults, which
-  # read the sibling formals `data` and `kind`, are exercised (OQ4).
+  # read the sibling formals `data` and `kind`, are exercised.
   flake.tests.doors.test-a-well-formed-record-answers-the-same-value = {
     expr =
       let
