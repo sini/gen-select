@@ -81,8 +81,8 @@ let
   # `selectorEq` decides what the producer's own door decides — true, false, or a refusal by name at
   # a sealed collision. ★ THE NODE SIDE IS AN ENUMERATED EXCEPTION: `projectedKindKey` reads no
   # stamp, so a node whose own kind value is a `//` copy still matches (silent at the base too; the
-  # per-node read is the cost the destructure exists to avoid). ADR-0025's cxlc0 rider; deferred to
-  # a later unit (§3b.1 of the 1a4f6 spec).
+  # per-node read is the cost the destructure exists to avoid). ADR-0025's alias rider; deferred to
+  # a later unit.
   #
   # Distinct marks decide `false` before either subject is built. That is the helper's own first
   # arm, taken early because the matcher runs this once per NODE: measured on the hub bench's
