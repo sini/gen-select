@@ -6,7 +6,7 @@
 }:
 let
   sel = genSelect;
-  # `sel.entity` takes the entry's kind first; the one control below that builds
+  # `sel.node` takes the entry's kind first; the one control below that builds
   # entity selectors needs a real kind, and a migrated one, so equal stamps decide without a node.
   kindUnit =
     (genSchema.evalSchema { } [
@@ -237,13 +237,13 @@ in
           # CONTROL: the entity branch never reaches the payload, so it is unaffected.
           entityBranchUnaffected = decides (
             sel.selectorEq
-              (sel.entity kindUnit {
+              (sel.node kindUnit {
                 id_hash = "h";
                 name = "n";
                 __id = throw "identity: no mintable identity";
               })
               (
-                sel.entity kindUnit {
+                sel.node kindUnit {
                   id_hash = "h";
                   name = "n";
                   __id = throw "identity: no mintable identity";

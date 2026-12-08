@@ -75,7 +75,7 @@ rec {
   # would make Nix `==` on selectors throw, destroying the structural-equality/dedup
   # property every other constructor has.
   #
-  # ★ THE ENTRY'S KIND COMES FIRST: `sel.entity kindValue entry`. gen-schema
+  # ★ THE ENTRY'S KIND COMES FIRST: `sel.node kindValue entry`. gen-schema
   # mints `id_hash` over the kind's MARK, and a mark is minted with a sealed marker at every
   # sealed component, so two kinds differing only there share a mark and their instances share a
   # stamp. The stamp alone therefore cannot decide; the payload stores the kind's KEY
@@ -83,13 +83,13 @@ rec {
   # `sel.kind` does. `kindKey`'s fields are shared references, so no mark is forced here.
   #
   # ★ ARGUED IMPOSSIBILITY (ADR-0034: a surviving comparison owes one at its declaration). A kind that
-  # is NOT the entry's kind but mints the entry's MARK is not detected: `sel.entity k2 s1`, with `k2`
+  # is NOT the entry's kind but mints the entry's MARK is not detected: `sel.node k2 s1`, with `k2`
   # sealed-colliding with `s1`'s own kind, carries `k2`'s sealed subjects, and nothing in `s1` names
   # its own, because a gen-schema entry carries its stamp and not its kind. At an equal mark the kind
   # is taken on the caller's word. What would have to change: the entry would have to carry its kind
   # (rejected at +19 thunks per instance on every instance), which is a
   # gen-schema change. `adapters.product.coord` states the same residue at its own declaration.
-  entity =
+  node =
     kindValue:
     let
       # Judged at the FIRST application, as gen-schema's `mkIdentityModule` judges its operand: an
@@ -97,9 +97,9 @@ rec {
       # back a function that aborts uncatchably at `selector.__sel`.
       kind =
         if builtins.isString kindValue then
-          throw "gen-select: sel.entity expects the entry's kind value first (sel.entity schema.host hosts.axon), got the string \"${kindValue}\". A kind name is a reference; pass the kind value."
+          throw "gen-select: sel.node expects the entry's kind value first (sel.node schema.host hosts.axon), got the string \"${kindValue}\". A kind name is a reference; pass the kind value."
         else if !(isSchemaKind kindValue) then
-          throw "gen-select: sel.entity expects the entry's kind value first (sel.entity schema.host hosts.axon): a gen-schema kind value carrying a mint-backed mark (`__mint.minted`; a kind's identity comes only from the one mint); got ${
+          throw "gen-select: sel.node expects the entry's kind value first (sel.node schema.host hosts.axon): a gen-schema kind value carrying a mint-backed mark (`__mint.minted`; a kind's identity comes only from the one mint); got ${
             if builtins.isAttrs kindValue && kindValue ? id_hash then
               "an entry"
             else if builtins.isAttrs kindValue then
@@ -113,9 +113,9 @@ rec {
     builtins.seq kind (
       entry:
       if builtins.isString entry then
-        throw "gen-select: sel.entity expects a registry entry (an attrset carrying id_hash); got a string. Pass the entry value (e.g. den.hosts.axon-01), never a name string."
+        throw "gen-select: sel.node expects a registry entry (an attrset carrying id_hash); got a string. Pass the entry value (e.g. den.hosts.axon-01), never a name string."
       else if !(builtins.isAttrs entry && entry ? id_hash) then
-        throw "gen-select: sel.entity expects a registry entry (an attrset carrying id_hash); got ${builtins.typeOf entry}."
+        throw "gen-select: sel.node expects a registry entry (an attrset carrying id_hash); got ${builtins.typeOf entry}."
       else
         {
           __sel = "entity";
@@ -136,7 +136,7 @@ rec {
   # says so, and a name key conflated them. The payload is ./default.nix's `kindKey`:
   # `identity` (the mark, a shared thunk, so constructing a selector forces nothing),
   # `name` (display and errors only) and `sealed` (the sealed subjects `kindEq` reads).
-  # The `sel.entity` precedent, one constructor up, has the same shape: the identity is
+  # The `sel.node` precedent, one constructor up, has the same shape: the identity is
   # stored and the name rides along excluded from `selectorEq`.
   #
   # ★ THE GUARD USED TO BE `? kind && ? options`, AND IT CHECKED NOTHING IT NAMED. Any
@@ -252,8 +252,8 @@ rec {
       # Distinct stamps decide `false` before either kind is read; at an equal stamp each selector's
       # kind is admitted by shape (./default.nix `selectorKind`) before `entityEq` reads it.
       a.id_hash == b.id_hash
-      && builtins.seq (selectorKind "gen-select: selectorEq" "sel.entity kind entry" a) (
-        builtins.seq (selectorKind "gen-select: selectorEq" "sel.entity kind entry" b) (
+      && builtins.seq (selectorKind "gen-select: selectorEq" "sel.node kind entry" a) (
+        builtins.seq (selectorKind "gen-select: selectorEq" "sel.node kind entry" b) (
           entityEq "gen-select: selectorEq" a b
         )
       )

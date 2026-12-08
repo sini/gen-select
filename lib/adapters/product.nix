@@ -13,14 +13,14 @@
 }:
 let
   # coord dim kind entry — the vertex-membership predicate of the sub-product fixing `dim` at the
-  # entity `entry` DECIDES AN ENTITY IDENTITY at one position, which is `sel.entity`'s decision, so it
-  # takes the entry's kind exactly as `sel.entity` does (ADR-0034). gen-schema mints
+  # entity `entry` DECIDES AN ENTITY IDENTITY at one position, which is `sel.node`'s decision, so it
+  # takes the entry's kind exactly as `sel.node` does (ADR-0034). gen-schema mints
   # `id_hash` over the kind's MARK, and two kinds differing only at a sealed component share a mark,
   # so their instances at equal keys share a stamp: the stamp alone cannot decide. The payload stores
   # the kind's KEY (../default.nix `kindKey`) beside the stamp, and the match and `selectorEq` decide
   # through `entityEq`, the one entity relation, refusing such a collision by name. Only plain,
   # `==`-comparable data is stored for a migrated kind; a sealed kind's `sealed` subjects may hold
-  # functions, so `builtins.toJSON` of such a selector aborts, as it already did for `sel.entity`.
+  # functions, so `builtins.toJSON` of such a selector aborts, as it already did for `sel.node`.
   #
   # The kind is judged at the SECOND application (`builtins.seq`), so a call `coord "host" entry`
   # that hands an entry where the kind belongs refuses by name when the selector is used, rather
@@ -34,7 +34,7 @@ let
   # entry would have to carry its kind (rejected at +19 thunks per instance
   # on every instance), which is a gen-schema change. A kind at a DIFFERENT mark is refused by
   # `entityEq` wherever the other side's kind is in hand; on a migrated selector the match reads no
-  # node kind, and the stamp decides (the same residue as `sel.entity`'s).
+  # node kind, and the stamp decides (the same residue as `sel.node`'s).
   coord =
     dim: kindValue:
     let

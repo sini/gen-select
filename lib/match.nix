@@ -61,10 +61,10 @@ let
         inFlight = [ ];
       };
 
-  # The node's projected kind KEY for `sel.entity` at a sealed stamp, or a refusal by name. The guards
+  # The node's projected kind KEY for `sel.node` at a sealed stamp, or a refusal by name. The guards
   # are the `sel.kind` arm's; that arm keeps its inline copy because routing it through this call
   # measured +46 to +80 bytes per node on kindMatch. A record that omits `kind`
-  # is kind-blind exactly as `kind = null` is: before (β) `sel.entity` never read the field, so an
+  # is kind-blind exactly as `kind = null` is: before (β) `sel.node` never read the field, so an
   # entity-only hand projection had no reason to carry it, and a bare `.kind` would abort
   # uncatchably on it rather than refuse by name.
   nodeKindKey =
@@ -134,10 +134,10 @@ let
       # 2026-06-09 readiness audit's A1 silent-never-match failure class). `null` is a
       # well-formed "not entity-backed" node and matches nothing without throwing.
       let
-        data = (discreteCtx ctx "entity").data id;
+        data = (discreteCtx ctx "node").data id;
       in
       if !(data ? __identity) then
-        throw "gen-select: sel.entity matched against an identity-blind context (its `data ${id}` has no __identity key). Use adapters.scope.mkContext / adapters.registry.mkContext, or project __identity."
+        throw "gen-select: sel.node matched against an identity-blind context (its `data ${id}` has no __identity key). Use adapters.scope.mkContext / adapters.registry.mkContext, or project __identity."
       else if data.__identity == null then
         false
       else if data.__identity.id_hash != selector.id_hash then
@@ -145,12 +145,12 @@ let
       # Equal stamps share one sealed key set (./default.nix `entityEq`); empty, the stamp is the whole
       # identity and the node's kind is not read, so a kind-blind context still answers. The
       # selector's kind is admitted by shape first (./default.nix `selectorKind`).
-      else if (selectorKind "gen-select: sel.entity" "sel.entity kind entry" selector).sealed == { } then
+      else if (selectorKind "gen-select: sel.node" "sel.node kind entry" selector).sealed == { } then
         true
       else
-        entityEq "gen-select: sel.entity" {
+        entityEq "gen-select: sel.node" {
           inherit (data.__identity) id_hash;
-          kind = nodeKindKey "entity" id data;
+          kind = nodeKindKey "node" id data;
         } selector
 
     else if tag == "kind" then

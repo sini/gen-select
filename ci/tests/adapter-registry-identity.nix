@@ -82,7 +82,7 @@ let
   # Two kinds sharing the name `host` that are different DECLARATIONS: B adds a non-key option,
   # so the key sets are equal and only the declaration separates them. Their instances `pewter`
   # carry equal key values. gen-schema's stamp carries the kind's minted identity, so the two are
-  # two entities, and `sel.entity` must say so AT THE STAMP: it reads the kinds it holds only when
+  # two entities, and `sel.node` must say so AT THE STAMP: it reads the kinds it holds only when
   # two stamps are equal, and these two stamps differ.
   twinSchema =
     extra:
@@ -133,17 +133,17 @@ in
       expected = true;
     };
     test-entity-matches-one-node = {
-      expr = builtins.filter (id: sel.matches (sel.entity schema.user users.sini) id ctxK) userNodes;
+      expr = builtins.filter (id: sel.matches (sel.node schema.user users.sini) id ctxK) userNodes;
       expected = [ "sini" ];
     };
 
-    # ---- E2: kind-blind context is loud for sel.kind, transparent for sel.entity ----
+    # ---- E2: kind-blind context is loud for sel.kind, transparent for sel.node ----
     test-kind-blind-throws = {
       expr = throws (sel.matches (sel.kind schema.user) "sini" ctxNoK);
       expected = true;
     };
     test-entity-works-without-kind = {
-      expr = sel.matches (sel.entity schema.user users.sini) "sini" ctxNoK;
+      expr = sel.matches (sel.node schema.user users.sini) "sini" ctxNoK;
       expected = true;
     };
 
@@ -164,10 +164,10 @@ in
     # ---- same name, different declarations: two entities ----
     test-entity-separates-same-name-kinds = {
       expr = {
-        selectorEq = sel.selectorEq (sel.entity kindA pewterA) (sel.entity kindB pewterB);
-        matchesOtherKind = sel.matches (sel.entity kindA pewterA) "pewter" (ctxOf pewterB);
+        selectorEq = sel.selectorEq (sel.node kindA pewterA) (sel.node kindB pewterB);
+        matchesOtherKind = sel.matches (sel.node kindA pewterA) "pewter" (ctxOf pewterB);
         # the live arm: the entity matches its own node
-        matchesOwnKind = sel.matches (sel.entity kindA pewterA) "pewter" (ctxOf pewterA);
+        matchesOwnKind = sel.matches (sel.node kindA pewterA) "pewter" (ctxOf pewterA);
       };
       expected = {
         selectorEq = false;

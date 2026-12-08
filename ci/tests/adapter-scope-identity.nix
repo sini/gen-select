@@ -6,7 +6,7 @@
 # NAME, not a kind declaration, and kinds are keyed by minted identity; what a gen-scope node's kind
 # declaration IS is an open ruling, so until it lands the projection's `kind` refuses by name. The
 # three cells that asserted a positive kind match here are refusal cells, each with the live arm that
-# still answers (`attrs` on the projected `kind`, `sel.entity`). Positive `sel.kind`-over-scope
+# still answers (`attrs` on the projected `kind`, `sel.node`). Positive `sel.kind`-over-scope
 # coverage is a deferred guarantee against that ruling.
 #
 # ★ THE `{ node, childrenIds }` MOCK STAYS; THE KIND VALUES CANNOT. `sel.kind` reads the mint-backed mark
@@ -153,7 +153,7 @@ in
 
     # ---- E1/E2 flow through the enriched adapter ----
     test-match-entity-through-adapter = {
-      expr = sel.matches (sel.entity schema.user entryU) "user:sini" ctx;
+      expr = sel.matches (sel.node schema.user entryU) "user:sini" ctx;
       expected = true;
     };
     test-match-kind-through-adapter-refused = {
