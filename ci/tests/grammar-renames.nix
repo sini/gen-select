@@ -1,4 +1,4 @@
-# The grammar's L1 rows here.
+# The grammar's renames here.
 # - R10 rule 3: `any` is `anyOf` (gen-prelude's `any` is nixpkgs' `lib.any`). The old name is no
 #   published name.
 # - R8: `adapters.product.mkContext`'s `cellIds` is `nodeIds`. A retired field is carried nowhere;
@@ -7,6 +7,8 @@
 # - R10 rule 2: `matches` refuses a non-selector by name and catchably. The other members' values of
 #   the same names (`scope.star`, `merge.types.attrs`, `merge.types.any`, the `builtins.any` primop
 #   gen-prelude re-exports) are the cross-passes.
+# - R8: `entity` is `node`. The selector tag stays "entity", as `anyOf`'s stays "any".
+#   The old name is no published name.
 {
   genSelect,
   genScope,
@@ -30,6 +32,17 @@ in
     expr = [
       (sel ? any)
       (sel ? anyOf)
+    ];
+    expected = [
+      false
+      true
+    ];
+  };
+
+  flake.tests.grammar-renames.test-entity-is-no-name = {
+    expr = [
+      (sel ? entity)
+      (sel ? node)
     ];
     expected = [
       false

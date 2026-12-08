@@ -76,7 +76,7 @@ let
       genMerge
       ;
   };
-  # `sel.entity`'s live controls: a two-argument selector over a migrated kind decides.
+  # `sel.node`'s live controls: a two-argument selector over a migrated kind decides.
   entryU = {
     id_hash = "h-sini";
     name = "sini";
@@ -168,10 +168,10 @@ let
     "^gen-select: sel\\.${tag} matched against a kind-blind projection \\(node ${node} is entity-backed but __identity\\.kind is null or absent\\)\\. Pass the registry adapter's `kind` argument, supply a `kindFor`, or use a kind-bearing projection\\.$";
   kindFirstMsg =
     got:
-    "^gen-select: sel\\.entity expects the entry's kind value first \\(sel\\.entity schema\\.host hosts\\.axon\\): a gen-schema kind value carrying a mint-backed mark \\(`__mint\\.minted`; a kind's identity comes only from the one mint\\); got ${got}\\.$";
+    "^gen-select: sel\\.node expects the entry's kind value first \\(sel\\.node schema\\.host hosts\\.axon\\): a gen-schema kind value carrying a mint-backed mark \\(`__mint\\.minted`; a kind's identity comes only from the one mint\\); got ${got}\\.$";
 in
 {
-  # `sel.entity kindValue entry`'s admission refusals. Three refusals now share
+  # `sel.node kindValue entry`'s admission refusals. Three refusals now share
   # one call site (the kind first, then the entry, then the context), so each cell pins WHICH one
   # fired: a `.success == false` cell passes on whichever argument refuses first. Each carries a
   # live control under `tryEval` in the same cell (the kind-mark group's measured reason).
@@ -179,11 +179,11 @@ in
     # The kind argument: a name string.
     test-kind-first-string-refused = {
       expr =
-        assert decides (sel.entity schema.user entryU);
-        sel.entity "user";
+        assert decides (sel.node schema.user entryU);
+        sel.node "user";
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: sel\\.entity expects the entry's kind value first \\(sel\\.entity schema\\.host hosts\\.axon\\), got the string \"user\"\\. A kind name is a reference; pass the kind value\\.$";
+        msg = "^gen-select: sel\\.node expects the entry's kind value first \\(sel\\.node schema\\.host hosts\\.axon\\), got the string \"user\"\\. A kind name is a reference; pass the kind value\\.$";
       };
     };
     # The kind argument: an entry given where the kind belongs, refused BY NAME at the match (E5).
@@ -191,8 +191,8 @@ in
     # uncatchably.
     test-kind-first-entry-refused = {
       expr =
-        assert decides (sel.matches (sel.entity F.kS1 F.s1) "s1" F.reg);
-        sel.matches (sel.entity F.s1) "s1" F.reg;
+        assert decides (sel.matches (sel.node F.kS1 F.s1) "s1" F.reg);
+        sel.matches (sel.node F.s1) "s1" F.reg;
       expectedError = {
         type = "ThrownError";
         msg = kindFirstMsg "an entry";
@@ -201,8 +201,8 @@ in
     # The kind argument: an attrset carrying no mark (and no id_hash).
     test-kind-first-unmarked-refused = {
       expr =
-        assert decides (sel.entity schema.user entryU);
-        sel.entity { name = "x"; };
+        assert decides (sel.node schema.user entryU);
+        sel.node { name = "x"; };
       expectedError = {
         type = "ThrownError";
         msg = kindFirstMsg "an attrset with no mark";
@@ -211,31 +211,31 @@ in
     # The entry argument, behind a real kind: a name string.
     test-entry-string-refused = {
       expr =
-        assert decides (sel.entity schema.user entryU);
-        sel.entity schema.user "axon-01";
+        assert decides (sel.node schema.user entryU);
+        sel.node schema.user "axon-01";
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: sel\\.entity expects a registry entry \\(an attrset carrying id_hash\\); got a string\\. Pass the entry value \\(e\\.g\\. den\\.hosts\\.axon-01\\), never a name string\\.$";
+        msg = "^gen-select: sel\\.node expects a registry entry \\(an attrset carrying id_hash\\); got a string\\. Pass the entry value \\(e\\.g\\. den\\.hosts\\.axon-01\\), never a name string\\.$";
       };
     };
     # The entry argument, behind a real kind: an attrset without id_hash.
     test-entry-no-idhash-refused = {
       expr =
-        assert decides (sel.entity schema.user entryU);
-        sel.entity schema.user { name = "x"; };
+        assert decides (sel.node schema.user entryU);
+        sel.node schema.user { name = "x"; };
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: sel\\.entity expects a registry entry \\(an attrset carrying id_hash\\); got set\\.$";
+        msg = "^gen-select: sel\\.node expects a registry entry \\(an attrset carrying id_hash\\); got set\\.$";
       };
     };
     # The context: identity-blind (no __identity key). Control: an identity-bearing context answers.
     test-identity-blind-context-refused = {
       expr =
-        assert decides (sel.matches (sel.entity schema.user entryU) "s1" F.reg);
-        sel.matches (sel.entity schema.user entryU) "anything" identityBlindCtx;
+        assert decides (sel.matches (sel.node schema.user entryU) "s1" F.reg);
+        sel.matches (sel.node schema.user entryU) "anything" identityBlindCtx;
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: sel\\.entity matched against an identity-blind context \\(its `data anything` has no __identity key\\)\\.";
+        msg = "^gen-select: sel\\.node matched against an identity-blind context \\(its `data anything` has no __identity key\\)\\.";
       };
     };
     # The context: a malformed entry whose id_hash throws; the entity arm forces the stamp. Control:
@@ -247,7 +247,7 @@ in
             control = builtins.tryEval (sel.matches (sel.kind schema.user) "bad" malformedEntryCtx);
           in
           control.success && control.value;
-        sel.matches (sel.entity schema.user entryU) "bad" malformedEntryCtx;
+        sel.matches (sel.node schema.user entryU) "bad" malformedEntryCtx;
       expectedError = {
         type = "ThrownError";
         msg = "^malformed entry: no id_hash$";
@@ -264,7 +264,7 @@ in
             );
           in
           control.success && control.value;
-        sel.matches (sel.entity schema.user { id_hash = "x"; }) "host:axon" malformedEntryForCtx;
+        sel.matches (sel.node schema.user { id_hash = "x"; }) "host:axon" malformedEntryForCtx;
       expectedError = {
         type = "ThrownError";
         msg = "^gen-select: entryFor returned a value without id_hash for node host:axon; a registry entry must carry id_hash\\.$";
@@ -281,9 +281,9 @@ in
     test-e1-selectorEq-sealed-collision = {
       expr =
         assert
-          F.tr (sel.selectorEq (sel.entity F.kS1 F.s1) (sel.entity F.kS1t F.s1t)) == "REFUSED"
-          && F.tr (sel.selectorEq (sel.entity F.kS1 F.s1) (sel.entity F.kS1 F.s1q)) == false;
-        sel.selectorEq (sel.entity F.kS1 F.s1) (sel.entity F.kS2 F.s2);
+          F.tr (sel.selectorEq (sel.node F.kS1 F.s1) (sel.node F.kS1t F.s1t)) == "REFUSED"
+          && F.tr (sel.selectorEq (sel.node F.kS1 F.s1) (sel.node F.kS1 F.s1q)) == false;
+        sel.selectorEq (sel.node F.kS1 F.s1) (sel.node F.kS2 F.s2);
       expectedError = {
         type = "ThrownError";
         msg = sealedMsg "selectorEq";
@@ -293,12 +293,12 @@ in
     test-e2-match-sealed-collision = {
       expr =
         assert
-          F.tr (sel.matches (sel.entity F.kS1 F.s1) "s1" F.reg) == true
-          && F.tr (sel.matches (sel.entity F.kS1 F.s1) "s1t" F.reg) == "REFUSED";
-        sel.matches (sel.entity F.kS1 F.s1) "s2" F.reg;
+          F.tr (sel.matches (sel.node F.kS1 F.s1) "s1" F.reg) == true
+          && F.tr (sel.matches (sel.node F.kS1 F.s1) "s1t" F.reg) == "REFUSED";
+        sel.matches (sel.node F.kS1 F.s1) "s2" F.reg;
       expectedError = {
         type = "ThrownError";
-        msg = sealedMsg "sel\\.entity";
+        msg = sealedMsg "sel\\.node";
       };
     };
     # E2s · the selection over the fixture refuses rather than return ["s1" "s1t" "s2"]. It now pins
@@ -309,12 +309,12 @@ in
     test-e2s-selection-sealed-collision = {
       expr =
         assert
-          F.tr (builtins.filter (id: sel.matches (sel.entity F.kA F.a) id F.reg) (builtins.attrNames F.nodes))
+          F.tr (builtins.filter (id: sel.matches (sel.node F.kA F.a) id F.reg) (builtins.attrNames F.nodes))
           == [ "a" ];
-        builtins.filter (id: sel.matches (sel.entity F.kS1 F.s1) id F.reg) (builtins.attrNames F.nodes);
+        builtins.filter (id: sel.matches (sel.node F.kS1 F.s1) id F.reg) (builtins.attrNames F.nodes);
       expectedError = {
         type = "ThrownError";
-        msg = twinMsg "sel\\.entity";
+        msg = twinMsg "sel\\.node";
       };
     };
     # E2s-type · the selection over a PURE type collision refuses naming the type alone. Control:
@@ -322,44 +322,44 @@ in
     test-e2s-type-selection-sealed-collision = {
       expr =
         assert
-          F.tr (sel.matches (sel.entity T.k1 T.s1) "t1" T.reg) == true
-          && F.tr (sel.matches (sel.entity T.k1 T.s1) "t1t" T.reg) == true;
-        builtins.filter (id: sel.matches (sel.entity T.k1 T.s1) id T.reg) (builtins.attrNames T.nodes);
+          F.tr (sel.matches (sel.node T.k1 T.s1) "t1" T.reg) == true
+          && F.tr (sel.matches (sel.node T.k1 T.s1) "t1t" T.reg) == true;
+        builtins.filter (id: sel.matches (sel.node T.k1 T.s1) id T.reg) (builtins.attrNames T.nodes);
       expectedError = {
         type = "ThrownError";
-        msg = typeMsg "sel\\.entity";
+        msg = typeMsg "sel\\.node";
       };
     };
     # E3 · the registry adapter given no kind. Control: a migrated kind decides on its stamp there.
     test-e3-kind-blind-registry = {
       expr =
-        assert F.tr (sel.matches (sel.entity F.kA F.a) "a" F.blind) == true;
-        sel.matches (sel.entity F.kS1 F.s1) "s1" F.blind;
+        assert F.tr (sel.matches (sel.node F.kA F.a) "a" F.blind) == true;
+        sel.matches (sel.node F.kS1 F.s1) "s1" F.blind;
       expectedError = {
         type = "ThrownError";
-        msg = kindBlindMsg "entity" "s1";
+        msg = kindBlindMsg "node" "s1";
       };
     };
     # E3 · the scope adapter: a node carrying no kind value, its lazy refusal. Control: a migrated
     # kind decides there.
     test-e3-kind-blind-scope = {
       expr =
-        assert F.tr (sel.matches (sel.entity F.kA F.a) "a" F.scope) == true;
-        sel.matches (sel.entity F.kS1 F.s1) "s1" F.scope;
+        assert F.tr (sel.matches (sel.node F.kA F.a) "a" F.scope) == true;
+        sel.matches (sel.node F.kS1 F.s1) "s1" F.scope;
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: adapters\\.scope\\.mkContext: node s1 \\(kind \"host\"\\) carries no kind value; sel\\.kind, and sel\\.entity at a stamp whose kind has sealed components, compare minted kind identities\\. Declare the kind's value on its gen-scope kind \\(`mkKind \\{ kindValue = schema\\.<kind>; }`\\)\\.$";
+        msg = "^gen-select: adapters\\.scope\\.mkContext: node s1 \\(kind \"host\"\\) carries no kind value; sel\\.kind, and sel\\.node at a stamp whose kind has sealed components, compare minted kind identities\\. Declare the kind's value on its gen-scope kind \\(`mkKind \\{ kindValue = schema\\.<kind>; }`\\)\\.$";
       };
     };
     # E3 / C-2 · a hand record omitting `kind`: the named kind-blind refusal, never an uncatchable
     # missing-attribute abort. Control: a migrated kind decides there without reading a kind.
     test-e3-no-kind-field = {
       expr =
-        assert F.tr (sel.matches (sel.entity F.kA F.a) "a" F.noKindField) == true;
-        sel.matches (sel.entity F.kS1 F.s1) "s1" F.noKindField;
+        assert F.tr (sel.matches (sel.node F.kA F.a) "a" F.noKindField) == true;
+        sel.matches (sel.node F.kS1 F.s1) "s1" F.noKindField;
       expectedError = {
         type = "ThrownError";
-        msg = kindBlindMsg "entity" "s1";
+        msg = kindBlindMsg "node" "s1";
       };
     };
     # C-2's sibling on `sel.kind`, the same door. Control: the kind-bearing context decides.
@@ -375,8 +375,8 @@ in
     # E4 · a kind that is not the entry's kind. Control: the entry's own kind on both sides decides.
     test-e4-wrong-kind = {
       expr =
-        assert F.tr (sel.selectorEq (sel.entity F.kS1 F.s1) (sel.entity F.kS1 F.s1)) == true;
-        sel.selectorEq (sel.entity F.kA F.s1) (sel.entity F.kS1 F.s1);
+        assert F.tr (sel.selectorEq (sel.node F.kS1 F.s1) (sel.node F.kS1 F.s1)) == true;
+        sel.selectorEq (sel.node F.kA F.s1) (sel.node F.kS1 F.s1);
       expectedError = {
         type = "ThrownError";
         msg = marksMsg "selectorEq";
@@ -386,11 +386,11 @@ in
     # selector decides on its own node.
     test-e6-skew = {
       expr =
-        assert F.tr (sel.matches (sel.entity F.kS1 F.s1) "s1" F.reg) == true;
-        sel.matches (sel.entity F.kS1 F.s1) "skew" F.skew;
+        assert F.tr (sel.matches (sel.node F.kS1 F.s1) "s1" F.reg) == true;
+        sel.matches (sel.node F.kS1 F.s1) "skew" F.skew;
       expectedError = {
         type = "ThrownError";
-        msg = marksMsg "sel\\.entity";
+        msg = marksMsg "sel\\.node";
       };
     };
   };
@@ -413,7 +413,7 @@ in
       nodeKindMsg =
         got:
         "^gen-select: adapters\\.product\\.coord matched against a context whose `coordKinds\\.host` is not a kind key \\(\\{ identity; name; sealed; \\}, what adapters\\.product\\.mkContext projects from `kinds`\\); got ${got}\\.$";
-      entityCtor = "sel\\.entity kind entry";
+      entityCtor = "sel\\.node kind entry";
       hand = {
         __sel = "coord";
         dim = "host";
@@ -599,19 +599,19 @@ in
               coordCtor;
         };
       };
-      # H4 / H7 · the same guard on `sel.entity`'s two arms. Control: a real entity selector decides.
+      # H4 / H7 · the same guard on `sel.node`'s two arms. Control: a real entity selector decides.
       test-cf2-entity-no-kind-match = {
         expr =
-          assert F.tr (sel.matches (sel.entity F.kS2 F.s2) "s2" F.reg) == true;
+          assert F.tr (sel.matches (sel.node F.kS2 F.s2) "s2" F.reg) == true;
           sel.matches handE "s2" F.reg;
         expectedError = {
           type = "ThrownError";
-          msg = handMsg "sel\\.entity" "entity" "no `kind`" entityCtor;
+          msg = handMsg "sel\\.node" "entity" "no `kind`" entityCtor;
         };
       };
       test-cf2-entity-no-kind-selectorEq = {
         expr =
-          assert F.tr (sel.selectorEq (sel.entity F.kS2 F.s2) (sel.entity F.kS2 F.s2)) == true;
+          assert F.tr (sel.selectorEq (sel.node F.kS2 F.s2) (sel.node F.kS2 F.s2)) == true;
           sel.selectorEq handE handE;
         expectedError = {
           type = "ThrownError";
@@ -775,7 +775,7 @@ in
         sel.matches (sel.kind kG) "n1" scopeCtx;
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: adapters\\.scope\\.mkContext: node n1 \\(kind \"host\"\\) carries no kind value; sel\\.kind, and sel\\.entity at a stamp whose kind has sealed components, compare minted kind identities\\. Declare the kind's value on its gen-scope kind \\(`mkKind \\{ kindValue = schema\\.<kind>; }`\\)\\.$";
+        msg = "^gen-select: adapters\\.scope\\.mkContext: node n1 \\(kind \"host\"\\) carries no kind value; sel\\.kind, and sel\\.node at a stamp whose kind has sealed components, compare minted kind identities\\. Declare the kind's value on its gen-scope kind \\(`mkKind \\{ kindValue = schema\\.<kind>; }`\\)\\.$";
       };
     };
 

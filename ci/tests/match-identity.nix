@@ -123,11 +123,11 @@ in
   flake.tests.match-identity = {
     # ---- E1 ----
     test-entity-hit = {
-      expr = m (sel.entity kindUser entryU) "u1" ctx;
+      expr = m (sel.node kindUser entryU) "u1" ctx;
       expected = true;
     };
     test-entity-miss = {
-      expr = m (sel.entity kindUser entryU) "u2" ctx;
+      expr = m (sel.node kindUser entryU) "u2" ctx;
       expected = false;
     };
 
@@ -143,7 +143,7 @@ in
 
     # ---- E5: non-entity nodes are quiet ----
     test-entity-null-quiet = {
-      expr = m (sel.entity kindUser entryU) "plain" ctx;
+      expr = m (sel.node kindUser entryU) "plain" ctx;
       expected = false;
     };
     test-kind-null-quiet = {
@@ -157,7 +157,7 @@ in
       expected = true;
     };
     test-entity-through-kindblind = {
-      expr = m (sel.entity kindUser { id_hash = "h-x"; }) "kindblind" ctx;
+      expr = m (sel.node kindUser { id_hash = "h-x"; }) "kindblind" ctx;
       expected = true;
     };
 
@@ -180,7 +180,7 @@ in
       expected = false;
     };
     test-not-over-null = {
-      expr = m (sel.not (sel.entity kindUser entryU)) "plain" ctx;
+      expr = m (sel.not (sel.node kindUser entryU)) "plain" ctx;
       expected = true;
     };
     test-has-mixed = {
@@ -189,7 +189,7 @@ in
     };
 
     # ---- E4: identity-blind contexts are loud ----
-    # `sel.entity`'s identity-blind refusal is a MESSAGE cell in ../tests-error.nix
+    # `sel.node`'s identity-blind refusal is a MESSAGE cell in ../tests-error.nix
     # (`entity-admission`), so that it is told apart from the kind-first refusal.
     test-kind-legacy-throws = {
       expr = throws (m (sel.kind kindUser) "anything" legacyCtx);
@@ -201,16 +201,16 @@ in
       expr =
         let
           lazyCtx = ctx // {
-            children = _: throw "sel.entity must not force children";
+            children = _: throw "sel.node must not force children";
           };
         in
-        m (sel.entity kindUser entryU) "u1" lazyCtx;
+        m (sel.node kindUser entryU) "u1" lazyCtx;
       expected = true;
     };
 
     # ---- dangling entries: predicate semantics, absence = no match ----
     test-dangling-entry-no-match = {
-      expr = builtins.any (id: m (sel.entity kindUser { id_hash = "not-in-graph"; }) id ctx) [
+      expr = builtins.any (id: m (sel.node kindUser { id_hash = "not-in-graph"; }) id ctx) [
         "u1"
         "u2"
         "h1"
@@ -219,7 +219,7 @@ in
     };
     test-stale-generation-no-match = {
       # Same display name, different id_hash (identity field changed) → no rescue by name.
-      expr = m (sel.entity kindUser {
+      expr = m (sel.node kindUser {
         id_hash = "h-user-sini-v2";
         name = "sini";
       }) "u1" ctx;

@@ -1,5 +1,5 @@
 # `adapters.product.coord dim kind entry` at a SEALED COLLISION. The coordinate
-# decides an entity identity at one position, so it owes `sel.entity`'s decision (ADR-0034). The
+# decides an entity identity at one position, so it owes `sel.node`'s decision (ADR-0034). The
 # oracle table as DECIDED arms, every refusal read through `tryEval` (so "REFUSED" also says
 # catchable). Which refusal fired is pinned by message in ../tests-error.nix `coord-sealed`; this
 # plane pins that the live arms around each refusal still decide.
@@ -55,7 +55,7 @@ in
         stampsEqual = s1.id_hash == s2.id_hash;
         producerKindEq = tr (genSchema.kindEq kS1 kS2);
         selKind = m (sel.kind kS1) "s2" F.reg;
-        selEntity = tr (sel.selectorEq (sel.entity kS1 s1) (sel.entity kS2 s2));
+        selEntity = tr (sel.selectorEq (sel.node kS1 s1) (sel.node kS2 s2));
       };
       expected = {
         stampsEqual = true;
@@ -178,7 +178,7 @@ in
     };
 
     # C6 · a wrong kind at a DIFFERENT mark on a MIGRATED selector: the match reads no node kind and
-    # the stamp decides (the stated residue, `sel.entity`'s E4 in coordinate form). `selectorEq`,
+    # the stamp decides (the stated residue, `sel.node`'s E4 in coordinate form). `selectorEq`,
     # which holds both kinds, refuses it.
     test-c6-wrong-kind = {
       expr = {

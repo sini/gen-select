@@ -310,7 +310,7 @@ let
     has = sel.has sel.star;
     within = sel.within sel.star;
     parentMatches = sel.parentMatches sel.star;
-    entity = sel.entity K entry;
+    entity = sel.node K entry;
     kind = sel.kind K;
     subkind = sel.subkind K;
     coord = sel.adapters.product.coord "d" K entry;

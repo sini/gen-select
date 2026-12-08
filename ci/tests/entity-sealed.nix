@@ -1,4 +1,4 @@
-# `sel.entity kindValue entry` at a SEALED COLLISION. The oracle table E1–E6 as
+# `sel.node kindValue entry` at a SEALED COLLISION. The oracle table E1–E6 as
 # DECIDED arms, every refusal read through `tryEval` (so "REFUSED" also says catchable). Which
 # refusal fired is pinned by message in ../tests-error.nix `entity-sealed`; this plane pins that the
 # live arms around each refusal still decide.
@@ -69,9 +69,9 @@ in
     # open content gen-schema seals per construction. Another instance decides false.
     test-e1-selectorEq = {
       expr = {
-        pair = tr (sel.selectorEq (sel.entity kS1 s1) (sel.entity kS2 s2));
-        twin = tr (sel.selectorEq (sel.entity kS1 s1) (sel.entity kS1t s1t));
-        other = tr (sel.selectorEq (sel.entity kS1 s1) (sel.entity kS1 s1q));
+        pair = tr (sel.selectorEq (sel.node kS1 s1) (sel.node kS2 s2));
+        twin = tr (sel.selectorEq (sel.node kS1 s1) (sel.node kS1t s1t));
+        other = tr (sel.selectorEq (sel.node kS1 s1) (sel.node kS1 s1q));
       };
       expected = {
         pair = "REFUSED";
@@ -85,12 +85,12 @@ in
     # `sel.kind` refuses the same pair (U1 C-1).
     test-e2-match = {
       expr = {
-        onPair = m (sel.entity kS1 s1) "s2" reg;
-        onSelf = m (sel.entity kS1 s1) "s1" reg;
-        onTwin = m (sel.entity kS1 s1) "s1t" reg;
-        onOther = m (sel.entity kS1 s1) "s1q" reg;
+        onPair = m (sel.node kS1 s1) "s2" reg;
+        onSelf = m (sel.node kS1 s1) "s1" reg;
+        onTwin = m (sel.node kS1 s1) "s1t" reg;
+        onOther = m (sel.node kS1 s1) "s1q" reg;
         selection = tr (
-          builtins.filter (id: sel.matches (sel.entity kS1 s1) id reg) (builtins.attrNames F.nodes)
+          builtins.filter (id: sel.matches (sel.node kS1 s1) id reg) (builtins.attrNames F.nodes)
         );
         kindOnPair = m (sel.kind kS1) "s2" reg;
       };
@@ -109,13 +109,13 @@ in
     # three (A1 preserved), and a sealed non-match decides false without reading a kind.
     test-e3-kind-blind = {
       expr = {
-        blindSealed = m (sel.entity kS1 s1) "s1" blind;
-        scopeSealed = m (sel.entity kS1 s1) "s1" scope;
-        noKindFieldSealed = m (sel.entity kS1 s1) "s1" noKindField;
-        blindMinted = m (sel.entity kA a) "a" blind;
-        scopeMinted = m (sel.entity kA a) "a" scope;
-        noKindFieldMinted = m (sel.entity kA a) "a" noKindField;
-        blindSealedNonMatch = m (sel.entity kS1 s1) "s1q" blind;
+        blindSealed = m (sel.node kS1 s1) "s1" blind;
+        scopeSealed = m (sel.node kS1 s1) "s1" scope;
+        noKindFieldSealed = m (sel.node kS1 s1) "s1" noKindField;
+        blindMinted = m (sel.node kA a) "a" blind;
+        scopeMinted = m (sel.node kA a) "a" scope;
+        noKindFieldMinted = m (sel.node kA a) "a" noKindField;
+        blindSealedNonMatch = m (sel.node kS1 s1) "s1q" blind;
       };
       expected = {
         blindSealed = "REFUSED";
@@ -145,8 +145,8 @@ in
     # at a MINTED selector reads no node kind and says true: the stated residue (spec §4.2).
     test-e4-wrong-kind = {
       expr = {
-        selectorEq = tr (sel.selectorEq (sel.entity kA s1) (sel.entity kS1 s1));
-        matchResidue = m (sel.entity kA s1) "s1" reg;
+        selectorEq = tr (sel.selectorEq (sel.node kA s1) (sel.node kS1 s1));
+        matchResidue = m (sel.node kA s1) "s1" reg;
       };
       expected = {
         selectorEq = "REFUSED";
@@ -158,9 +158,9 @@ in
     # catchably (the eager `seq`); without it, it would hand back a function that aborts uncatchably.
     test-e5-one-argument-form = {
       expr = {
-        matched = m (sel.entity s1) "s1" reg;
-        isFunction = builtins.isFunction (sel.entity kS1);
-        twoArgument = m (sel.entity kS1 s1) "s1" reg;
+        matched = m (sel.node s1) "s1" reg;
+        isFunction = builtins.isFunction (sel.node kS1);
+        twoArgument = m (sel.node kS1 s1) "s1" reg;
       };
       expected = {
         matched = "REFUSED";
@@ -173,8 +173,8 @@ in
     # selector refuses (different marks); against gen-schema's real stamps the two differ.
     test-e6-skew = {
       expr = {
-        skewed = m (sel.entity kS1 s1) "skew" skew;
-        realStampsDiffer = m (sel.entity kS1 s1) "a" reg;
+        skewed = m (sel.node kS1 s1) "skew" skew;
+        realStampsDiffer = m (sel.node kS1 s1) "a" reg;
       };
       expected = {
         skewed = "REFUSED";

@@ -95,9 +95,9 @@
                   # as the registry adapter does (`normalizeKind`/`projectedKindKey`), so `sel.kind` compares
                   # minted identities. A node carrying none is REFUSED by name, lazily: its `kind`
                   # is a positional NAME and is never compared as a kind. Lazy, so `attrs` matching
-                  # on the projected `kind` is unaffected, and so is `sel.entity` for a kind with
+                  # on the projected `kind` is unaffected, and so is `sel.node` for a kind with
                   # no sealed components (the stamp decides alone); at an equal stamp whose kind
-                  # HAS sealed components, `sel.entity` demands the node's kind and reaches it.
+                  # HAS sealed components, `sel.node` demands the node's kind and reaches it.
                   kind =
                     let
                       v = n.kindValue or null;
@@ -107,7 +107,7 @@
                     else if v == null then
                       throw "gen-select: adapters.scope.mkContext: node ${id} (kind ${
                         builtins.toJSON (n.kind or null)
-                      }) carries no kind value; sel.kind, and sel.entity at a stamp whose kind has sealed components, compare minted kind identities. Declare the kind's value on its gen-scope kind (`mkKind { kindValue = schema.<kind>; }`)."
+                      }) carries no kind value; sel.kind, and sel.node at a stamp whose kind has sealed components, compare minted kind identities. Declare the kind's value on its gen-scope kind (`mkKind { kindValue = schema.<kind>; }`)."
                     else
                       throw "gen-select: adapters.scope.mkContext: node ${id} carries a `kindValue` with no mint-backed mark (`__mint.minted`; a kind's identity comes only from the one mint); a hand-written `{ kind = ...; ... }` is not a kind value.";
                   entry = e;
