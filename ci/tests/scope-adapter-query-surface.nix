@@ -42,11 +42,11 @@ let
             nta.sub = _: id: if id == "h" then { g.k1 = [ ]; } else { };
           } "host")
         ];
-        parentGraph = genScope.edge {
+        parentGraph = genScope.graph.edge {
           from = "z:sel";
           to = "h";
         };
-        importGraph = genScope.empty;
+        importGraph = genScope.graph.empty;
         decls = {
           h = { };
           "z:sel" = { };

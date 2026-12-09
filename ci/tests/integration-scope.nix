@@ -123,7 +123,7 @@ let
       }
     ]).host;
   kinded = genScope.mkRoots {
-    parentGraph = genScope.vertex "a";
+    parentGraph = genScope.graph.node "a";
     kindById.a = "host";
     kinds = genScope.mkKinds [
       (genScope.mkKind { kindValue = schema.user; } "user")

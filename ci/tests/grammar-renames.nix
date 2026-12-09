@@ -5,7 +5,7 @@
 #   the door's formals are native and closed, so the old field aborts uncatchably until that door
 #   moves to `prelude.door` (stated, not cell-gated).
 # - R10 rule 2: `matches` refuses a non-selector by name and catchably. The other members' values of
-#   the same names (`scope.star`, `merge.types.attrs`, `merge.types.any`, the `builtins.any` primop
+#   the same names (`scope.graph.star`, `merge.types.attrs`, `merge.types.any`, the `builtins.any` primop
 #   gen-prelude re-exports) are the cross-passes.
 # - R8: `entity` is `node`. The selector tag stays "entity", as `anyOf`'s stays "any".
 #   The old name is no published name.
@@ -88,7 +88,7 @@ in
 
   flake.tests.grammar-renames.test-matches-refuses-a-non-selector = {
     expr = map refusedMatch [
-      genScope.star
+      genScope.graph.star
       genMerge.types.attrs
       genMerge.types.any
       builtins.any
