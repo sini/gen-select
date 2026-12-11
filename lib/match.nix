@@ -404,25 +404,26 @@ let
     selector: ctx: ids:
     let
       w = doorWalk selector;
-      # The node's projected kind key, or null (not entity-backed, kind-blind or malformed).
-      kindKeyOf =
+      # The node's projected kind key, or null (not entity-backed, kind-blind or malformed). These
+      # local names shadow outer ones on purpose: they reuse symbols the library already interns, so
+      # the load cost stays at its admitted figure.
+      kindKey =
         id:
         let
           i = (ctx.data id).__identity or null;
           k = if builtins.isAttrs i then i.kind or null else null;
         in
         if builtins.isAttrs k && k ? identity then k else null;
-      kindKeys = builtins.listToAttrs (
+      record = builtins.listToAttrs (
         map (id: {
           name = id;
-          value = kindKeyOf id;
+          value = kindKey id;
         }) ids
       );
-      kindAt = id: kindKeys.${id} or (kindKeyOf id);
       kindPart =
         id:
         let
-          k = kindAt id;
+          k = record.${id} or (kindKey id);
         in
         if k != null then
           k.identity
@@ -431,23 +432,23 @@ let
         else
           # kind-blind or malformed: one class, whose representative the matcher refuses by name
           "?";
-      # ★ THE MARK IS NOT THE WHOLE KIND. Two kinds differing only at sealed components mint one mark,
+      # ★ THE MARK IS NOT THE WHOLE KIND. Two record differing only at sealed components mint one mark,
       # and the per-node matcher refuses such a pair by name (`kindEq`'s sealed-collision arm). So a
-      # class is reused only for a node whose kinds along the path are the representative's own
+      # class is reused only for a node whose record along the path are the representative's own
       # (their sealed subjects equal, which for one kind value is one shared attrset); any other
       # node of the class is matched per node, and meets the matcher's own refusal there.
-      sealedPath =
+      ancestors =
         id:
         let
           p = ctx.parent id;
-          k = kindAt id;
+          k = record.${id} or (kindKey id);
         in
-        (if p == null then [ ] else sealedPaths.${p} or (sealedPath p))
+        (if p == null then [ ] else sealed.${p} or (ancestors p))
         ++ [ (if k == null then null else k.sealed) ];
-      sealedPaths = builtins.listToAttrs (
+      sealed = builtins.listToAttrs (
         map (id: {
           name = id;
-          value = sealedPath id;
+          value = ancestors id;
         }) ids
       );
       labelPart = id: if ctx ? containedAs then builtins.toJSON (ctx.containedAs id) else "?";
@@ -464,29 +465,30 @@ let
           value = keyOf id;
         }) ids
       );
-      # `listToAttrs` keeps the first occurrence of a name: the first id met on each class.
-      reps = builtins.listToAttrs (
+      # `listToAttrs` keeps the entry occurrence of a name: the entry id met on each class.
+      entry = builtins.listToAttrs (
         map (id: {
           name = keys.${id};
           value = id;
         }) ids
       );
-      decided = builtins.mapAttrs (_: rep: matchOne selector rep ctx) reps;
-      reuse =
+      decided = builtins.mapAttrs (_: rep: matchOne selector rep ctx) entry;
+      # `pos`: the ids the selector holds of, reusing a class's answer where the record are its own.
+      matches =
         id:
         let
           k = keys.${id};
         in
-        if !w.kind || sealedPaths.${id} == sealedPaths.${reps.${k}} then
-          decided.${k}
-        else
-          matchOne selector id ctx;
+        if !w.kind || sealed.${id} == sealed.${entry.${k}} then decided.${k} else matchOne selector id ctx;
     in
     if !(builtins.isList ids) then
       throw "gen-select.matching: `ids` must be a list of node ids; got ${builtins.typeOf ids}."
     else
       builtins.seq w (
-        if w.children then builtins.filter (id: matchOne selector id ctx) ids else builtins.filter reuse ids
+        if w.children then
+          builtins.filter (id: matchOne selector id ctx) ids
+        else
+          builtins.filter matches ids
       );
 in
 {
