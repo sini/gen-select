@@ -62,23 +62,26 @@ default resolves `algebra` from `ci/flake.lock`, never the root `flake.lock`.
 
 **Escape hatch and equality** — `lib/constructors.nix`
 
-| Export         | Signature                                                                       |
-| -------------- | ------------------------------------------------------------------------------- |
-| `when`         | `(id -> ctx -> bool) -> selector`                                               |
-| `isIdentified` | `selector -> bool` (true iff a `when` wrapping `{ name; closure; __functor; }`) |
-| `selectorEq`   | `selector -> selector -> bool`                                                  |
+| Export         | Signature                                                                                                              |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `when`         | `(id -> ctx -> bool) -> selector`                                                                                      |
+| `containedAs`  | `string -> selector` (the incoming containment label, read through `ctx.containedAs`; a non-string is refused by name) |
+| `isIdentified` | `selector -> bool` (true iff a `when` wrapping `{ name; closure; __functor; }`)                                        |
+| `selectorEq`   | `selector -> selector -> bool`                                                                                         |
 
 **Match engine** — `lib/match.nix`
 
-| Export    | Signature                                                                                                                             |
-| --------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `matches` | `selector -> id -> ctx -> bool` (a non-selector is refused by name, catchably: `gen-select.matches: got <type>, expected a selector`) |
+| Export         | Signature                                                                                                                                                                                                                                                       |
+| -------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `matches`      | `selector -> id -> ctx -> bool` (a non-selector is refused by name, catchably: `gen-select.matches: got <type>, expected a selector`)                                                                                                                           |
+| `declaredOnly` | `selector -> selector` (the declared-structure door: a closed allow-list `star kind subkind containedAs and any not has within parentMatches`, one visit per selector node, no node read; refuses `when`, `attrs`, `entity`, `coord` and any other tag by name) |
+| `matching`     | `selector -> ctx -> [id] -> [id]` (`filter (id: matches selector id ctx) ids` for a selector the door admits; a `has`-free selector is decided once per (kind, label) path from the root)                                                                       |
 
 **Adapters** — `lib/adapters/`
 
 | Export                             | Signature                                                                                                                                                      |
 | ---------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `adapters.scope.mkContext`         | `{ node, childrenIds, project ? …, entryFor ? … } -> ctx`                                                                                                      |
+| `adapters.scope.mkContext`         | `{ node, childrenIds, project ? …, entryFor ? …, inFlight ? [ ], containedAs ? null } -> ctx` (`containedAs`: gen-scope's query `genScope.containedAs ev`)     |
 | `adapters.registry.mkContext`      | `{ nodes, data, parent, kind ? null, entryFor ? …, kindFor ? (_: kind) } -> ctx`                                                                               |
 | `adapters.product.mkContext`       | `{ nodeIds, coordsFor, dataFor ? (_: {}), parent ? (_: null), inFlight ? [ ], kinds ? { } } -> ctx` (`kinds` required in effect for a factor of a sealed kind) |
 | `adapters.product.coord`           | `dim -> kind -> registryEntry -> selector` (tag `"coord"`; decides as `sel.node`)                                                                              |
@@ -87,9 +90,9 @@ default resolves `algebra` from `ci/flake.lock`, never the root `flake.lock`.
 | `adapters.graph.mkSelectPredicate` | `selector -> ctx -> data -> bool` (reads `data.id`)                                                                                                            |
 | `adapters.program.bodies`          | `(selector -> string) -> selector -> [ { pos; neg; } ]` (one gen-program `declaration` body per DNF disjunct; `atomOf` names each leaf's atom)                 |
 
-**Context contract** (consumed, not exported). Every `ctx` supplies five accessors: `data : id -> attrset`, `parent : id -> id|null`, `children : id -> [id]`, `ancestors : id -> [id]`, `siblings : id -> [id]`. `data` may project reserved `__identity` (`{ id_hash; kind; entry; }` or `null`) and `__coords`.
+**Context contract** (consumed, not exported). Every `ctx` supplies five accessors: `data : id -> attrset`, `parent : id -> id|null`, `children : id -> [id]`, `ancestors : id -> [id]`, `siblings : id -> [id]`, and may supply a sixth, `containedAs : id -> string|null` (the incoming containment label; only `sel.containedAs` reads it, and refuses a context without it by name). Only `adapters.scope.mkContext` carries it, from its caller's `containedAs` argument. `data` may project reserved `__identity` (`{ id_hash; kind; entry; }` or `null`) and `__coords`.
 
-**Runtime tags** dispatched by `matches`: `star`, `attrs`, `entity`, `kind`, `subkind`, `and`, `any`, `not`, `has`, `within`, `parentMatches`, `coord`, `when` (`lib/match.nix:7-107`). No tag for `child`/`descendant`/`inSlice`.
+**Runtime tags** dispatched by `matches`: `star`, `attrs`, `entity`, `kind`, `subkind`, `and`, `any`, `not`, `has`, `within`, `parentMatches`, `containedAs`, `coord`, `when` (`lib/match.nix:7-107`). No tag for `child`/`descendant`/`inSlice`.
 
 **`__` keys crossing the boundary** (R12 stated contracts; the census that reads these lines takes the
 first line of each):
@@ -175,7 +178,7 @@ nix eval --json .#lib --apply 'l: { top = builtins.attrNames l; adapters = built
 Current output (verbatim):
 
 ```json
-{"adapters":{"graph":["mkPredicate","mkSelectPredicate"],"product":["coord","inSlice","mkContext"],"program":["bodies"],"registry":["mkContext"],"scope":["mkContext"]},"top":["adapters","and","anyOf","attrs","child","descendant","has","isIdentified","kind","matches","node","not","parentMatches","selectorEq","star","subkind","when","within"]}
+{"adapters":{"graph":["mkPredicate","mkSelectPredicate"],"product":["coord","inSlice","mkContext"],"program":["bodies"],"registry":["mkContext"],"scope":["mkContext"]},"top":["adapters","and","anyOf","attrs","child","containedAs","declaredOnly","descendant","has","isIdentified","kind","matches","matching","node","not","parentMatches","selectorEq","star","subkind","when","within"]}
 ```
 
 **Checks.** Test-runner invocation (from the repo root; CI runs the same command with `working-directory: ci`, `.github/workflows/ci.yml:13,18`):

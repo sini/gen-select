@@ -315,6 +315,7 @@ let
     subkind = sel.subkind K;
     coord = sel.adapters.product.coord "d" K entry;
     when = sel.when (_: _: true);
+    containedAs = sel.containedAs "x";
   };
   sugar = {
     child = sel.child {
@@ -399,7 +400,7 @@ in
       };
       expected = {
         control = 2;
-        dispatched = 13;
+        dispatched = 14;
         uncovered = [ ];
         failing = [ ];
         negative = false;

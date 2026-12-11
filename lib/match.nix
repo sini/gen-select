@@ -24,7 +24,7 @@ let
   # an uncatchable interpreter error rather than a named, `tryEval`-catchable
   # refusal (ADR-0025 item 1; the house rule this file already states at
   # adapters/scope.nix's `entryFor` throw); an accessor name outside the
-  # closed five-name set (e.g. a typo) would otherwise add a dead key and
+  # closed six-name set (e.g. a typo) would otherwise add a dead key and
   # clear nothing — byte-identical to declaring no mechanism at all. Both
   # are named refusals, checked in that order (type first, membership
   # second), before any accessor is cleared.
@@ -38,6 +38,7 @@ let
         "children"
         "ancestors"
         "siblings"
+        "containedAs"
       ];
       unknown = builtins.filter (acc: !(builtins.elem acc accessors)) inFlight;
     in
@@ -265,12 +266,191 @@ let
         else
           throw "gen-select: coord matched a malformed coordinate value for dimension '${selector.dim}' on node ${id} (no id_hash). Coordinates must be registry entries."
 
+    else if tag == "containedAs" then
+      # The label of the node's incoming containment edge, read through the context's own accessor
+      # (the scope adapter's `containedAs`, which its caller supplies from gen-scope's query). A
+      # context without one is label-blind and refused by name, as `coord` refuses a coordinate-blind
+      # one. The accessor is trusted: the label is not authenticated here, its provider is.
+      let
+        c = discreteCtx ctx "containedAs";
+      in
+      if !(c ? containedAs) then
+        throw "gen-select: sel.containedAs matched against a label-blind context (it has no `containedAs` accessor). Use adapters.scope.mkContext, or supply `containedAs` (id -> label | null)."
+      else
+        let
+          l = c.containedAs id;
+        in
+        if l == null then
+          false
+        else if builtins.isString l then
+          l == selector.label
+        else
+          throw "gen-select: sel.containedAs read a label for node ${id} that is a ${builtins.typeOf l}, not a string or null."
+
     else if tag == "when" then
       selector.fn id (discreteCtx ctx "when")
 
     else
       throw "gen-select: unknown selector tag '${tag}'";
+
+  # ── THE DECLARED-STRUCTURE DOOR ──
+  #
+  # A closed allow-list over the tags `matchOne` dispatches on (gen-select owns the tag set). Each
+  # admitted tag carries its shape and what it reads: a leaf (`star`), a leaf reading the node's kind
+  # (`kind`) or its incoming label (`label`), one sub-selector (`one`, or `children` for `has`, which
+  # reads the node's children) or a list (`list`).
+  # Membership is computed from this record, never inferred from a tag's spelling, so a tag added to
+  # `matchOne` is refused here until it is ruled in. `child` and `descendant` are already `and` with
+  # `parentMatches` / `within` by the time a selector exists, so they need no entry.
+  doorShape = {
+    star = "leaf";
+    kind = "kind";
+    subkind = "kind";
+    containedAs = "label";
+    and = "list";
+    any = "list";
+    not = "one";
+    has = "children";
+    within = "one";
+    parentMatches = "one";
+  };
+  # The tags refused with their reason: each reads something other than declared structure.
+  doorRefused = {
+    when = "it applies a caller's function to the node and its context";
+    attrs = "it reads the node's data values";
+    entity = "it forces the node's identity-key values";
+    coord = "it forces the cell's coordinate identity values";
+  };
+
+  # One visit per selector node, and no node or value read: the walk never sees a context, and a
+  # refused tag's payload (a `when`'s closure, an `attrs` record) is never touched. Answers what the
+  # selector reads, for the label-path lever below: `children` (a `has` anywhere: matched per node),
+  # `kind` (a `kind` or `subkind` leaf) and `label` (a `containedAs` leaf). The record is built only
+  # after every sub-selector's own walk is forced (`seq`), so reaching WHNF walks the whole tree.
+  doorWalk =
+    s:
+    let
+      tag =
+        if builtins.isAttrs s && s ? __sel then
+          s.__sel
+        else
+          throw "gen-select.declaredOnly: got ${builtins.typeOf s}${
+            if builtins.isAttrs s then " with no `__sel`" else ""
+          }, expected a selector (a record built by gen-select's constructors)";
+      shape =
+        doorShape.${tag} or (throw (
+          if doorRefused ? ${tag} then
+            "gen-select.declaredOnly: refused a `${tag}` selector: ${doorRefused.${tag}}, so it is not a selector over declared structure."
+          else
+            "gen-select.declaredOnly: refused the selector tag `${tag}`: it is not on the declared-structure allow-list (${toString (builtins.attrNames doorShape)}); a tag is admitted only once it is ruled in."
+        ));
+      leaf = {
+        children = false;
+        kind = shape == "kind";
+        label = shape == "label";
+      };
+      join = a: b: {
+        children = a.children || b.children;
+        kind = a.kind || b.kind;
+        label = a.label || b.label;
+      };
+      one =
+        let
+          r = doorWalk s.selector;
+        in
+        builtins.seq r (if shape == "children" then r // { children = true; } else r);
+      list =
+        builtins.foldl'
+          (
+            acc: x:
+            let
+              r = doorWalk x;
+            in
+            builtins.seq r (join acc r)
+          )
+          {
+            children = false;
+            kind = false;
+            label = false;
+          }
+          s.selectors;
+    in
+    builtins.seq shape (
+      if shape == "list" then
+        list
+      else if shape == "one" || shape == "children" then
+        one
+      else
+        leaf
+    );
+
+  declaredOnly = selector: builtins.seq (doorWalk selector) selector;
+
+  # ── THE LABEL-PATH LEVER ──
+  #
+  # A selector the door admits, with no `has`, reads only the kind and the incoming label of a node
+  # and of its ancestors. So it answers alike for every node with the same (kind, label) path from
+  # the root: it is decided once per class, at the first id met, and the answer is reused. Kind is
+  # the projected kind key's `identity` (what `sel.kind` compares); label is `containedAs`. A
+  # component the selector never reads is left out of the key, so a kind-only selector does not
+  # demand a label accessor it never uses. A selector with `has` reads children and is matched per
+  # node: the (kind, label) key does not decide it. Keyed by the label path alone, the lever is
+  # unsound (two roots under one label but of different kinds).
+  #
+  # A node whose kind refuses by name refuses here when the selector reads kind, also where the
+  # per-node matcher would have short-circuited past it: louder, never a different answer.
+  matching =
+    selector: ctx: ids:
+    let
+      w = doorWalk selector;
+      kindPart =
+        id:
+        let
+          i = (ctx.data id).__identity or null;
+          k = if builtins.isAttrs i then i.kind or null else null;
+        in
+        if i == null then
+          "-"
+        else if builtins.isAttrs k && k ? identity then
+          k.identity
+        else
+          # kind-blind or malformed: one class, whose representative the matcher refuses by name
+          "?";
+      labelPart = id: if ctx ? containedAs then builtins.toJSON (ctx.containedAs id) else "?";
+      step = id: (if w.kind then kindPart id else "") + (if w.label then "|" + labelPart id else "");
+      keyOf =
+        id:
+        let
+          p = ctx.parent id;
+        in
+        (if p == null then "" else keys.${p} or (keyOf p)) + "/" + step id;
+      keys = builtins.listToAttrs (
+        map (id: {
+          name = id;
+          value = keyOf id;
+        }) ids
+      );
+      # `listToAttrs` keeps the first occurrence of a name: the first id met on each class.
+      decided = builtins.mapAttrs (_: rep: matchOne selector rep ctx) (
+        builtins.listToAttrs (
+          map (id: {
+            name = keys.${id};
+            value = id;
+          }) ids
+        )
+      );
+    in
+    if !(builtins.isList ids) then
+      throw "gen-select.matching: `ids` must be a list of node ids; got ${builtins.typeOf ids}."
+    else
+      builtins.seq w (
+        if w.children then
+          builtins.filter (id: matchOne selector id ctx) ids
+        else
+          builtins.filter (id: decided.${keys.${id}}) ids
+      );
 in
 {
   matches = matchOne;
+  inherit declaredOnly matching;
 }

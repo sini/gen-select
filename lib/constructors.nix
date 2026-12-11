@@ -185,6 +185,20 @@ rec {
     inherit selector;
   };
 
+  # The label operator: a node matches when the label of its incoming containment edge is `label`.
+  # The label is read through the context's `containedAs` accessor (./match.nix), never off an
+  # identifier's text: a path key is a rendering (ADR-0012). New algebra by owner ruling, not a
+  # `when` in disguise; its payload is a string, so `selectorEq`'s structural arm decides it exactly.
+  containedAs =
+    label:
+    if builtins.isString label then
+      {
+        __sel = "containedAs";
+        inherit label;
+      }
+    else
+      throw "gen-select: sel.containedAs expects a label string; got ${builtins.typeOf label}.";
+
   # Two selectors of one sort (P2, R7 (b)): one record, `child { parent; child; }` and
   # `descendant { ancestor; descendant; }`. The field names carry the roles a positional pair left
   # to the argument order. The record is open (R5), and a missing field or a non-set is refused by

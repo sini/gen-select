@@ -17,16 +17,17 @@ library dependency, gen-algebra, for the identity-regime discipline `selectorEq`
 
 ## Context contract
 
-`matches` takes a context record of five accessor functions. The `id` argument is not
+`matches` takes a context record of five accessor functions, and an optional sixth, `containedAs`. The `id` argument is not
 stored in the context — it is the second argument to `matches`.
 
-| Field       | Type               | Purpose                                                                                                                |
-| ----------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
-| `data`      | `id -> attrset`    | attribute data for a node (identity-aware adapters also project `__identity`; the product adapter projects `__coords`) |
-| `parent`    | `id -> id \| null` | immediate parent                                                                                                       |
-| `children`  | `id -> [id]`       | direct children                                                                                                        |
-| `ancestors` | `id -> [id]`       | ancestor chain (parent → root)                                                                                         |
-| `siblings`  | `id -> [id]`       | sibling nodes (same parent, excluding self)                                                                            |
+| Field                    | Type                   | Purpose                                                                                                                       |
+| ------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `data`                   | `id -> attrset`        | attribute data for a node (identity-aware adapters also project `__identity`; the product adapter projects `__coords`)        |
+| `parent`                 | `id -> id \| null`     | immediate parent                                                                                                              |
+| `children`               | `id -> [id]`           | direct children                                                                                                               |
+| `ancestors`              | `id -> [id]`           | ancestor chain (parent → root)                                                                                                |
+| `siblings`               | `id -> [id]`           | sibling nodes (same parent, excluding self)                                                                                   |
+| `containedAs` (optional) | `id -> string \| null` | the label of the node's incoming containment edge; read only by `sel.containedAs`, which refuses a context without it by name |
 
 ## matches
 
@@ -204,6 +205,8 @@ an adapter directly.
   childrenIds,                                                          # id -> [id]
   project  ? (n: (n.decls or {}) // { inherit (n) type; }),
   entryFor ? (id: let n = node id; in if n ? id_hash then n else null),
+  inFlight ? [ ],
+  containedAs ? null,                                                   # id -> label | null
 } -> context
 ```
 
@@ -218,7 +221,10 @@ positional node `type` is a name, not a kind declaration, so `sel.kind` over thi
 throws (lazily; `attrs` on the projected `type` is unaffected) until a gen-scope node's kind
 declaration is ruled; `entryFor` defaults to the node itself when it carries `id_hash`
 (else `null`), and a framework whose identity lives under its own key supplies `entryFor`. `__identity` is always present, so identity/kind selectors are never silently
-inert through this adapter.
+inert through this adapter. `containedAs` is the caller's: pass gen-scope's query,
+`genScope.containedAs <evaluation>`, as `childrenIds` is passed. It is the only adapter carrying
+the label accessor; no record field is read, and a non-function is a named throw. Absent, the
+context has no `containedAs` and `sel.containedAs` refuses it as label-blind.
 
 ### `adapters.registry.mkContext`
 
