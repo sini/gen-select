@@ -131,9 +131,12 @@
         cp -r "$libSrc" lib-off
         cp -r "$libSrc" lib-mut
         chmod -R u+w lib-off lib-mut
-        sed -i 's/^        if w\.children then$/        if true then/' lib-off/match.nix
-        [ "$(grep -c '^        if true then$' lib-off/match.nix || true)" = 1 ] || die control-off "the lever-off patch did not land exactly once"
-        sed -i 's/^          builtins\.filter reuse ids$/          builtins.filter (id: builtins.seq keys.''${id} (matchOne selector id ctx)) ids/' lib-mut/match.nix
+        # The patch target is the lever's one filter line, asserted present exactly once before the
+        # patch and absent after it, so a reformatted or renamed line fails here rather than no-op.
+        [ "$(grep -c 'builtins\.filter matches ids' lib-off/match.nix || true)" = 1 ] || die control-off "the lever's filter line is not present exactly once"
+        sed -i 's/builtins\.filter matches ids/builtins.filter (id: matchOne selector id ctx) ids/' lib-off/match.nix
+        [ "$(grep -c 'builtins\.filter matches ids' lib-off/match.nix || true)" = 0 ] || die control-off "the lever-off patch did not land"
+        sed -i 's/builtins\.filter matches ids/builtins.filter (id: builtins.seq keys.''${id} (matchOne selector id ctx)) ids/' lib-mut/match.nix
         [ "$(grep -c 'builtins\.seq keys\.''${id} (matchOne selector id ctx)' lib-mut/match.nix || true)" = 1 ] || die control-mut "the match-every-node patch did not land exactly once"
         # The lever switched off reads the per-node increment, so (a)'s strict bound cannot hold for it.
         sized lever-parent "$PWD/lib-off" 1
