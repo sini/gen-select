@@ -130,7 +130,8 @@ let
       (genScope.mkKind {
         below = [ "user" ];
         kindValue = schema.host;
-        spawns.user = _self: id: {
+        spawns.user.produced = "user";
+        spawns.user.builder = _self: id: {
           sprout = {
             id = "sprout";
             parent = id;

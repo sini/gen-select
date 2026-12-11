@@ -22,7 +22,8 @@ let
               "member"
               "leaf"
             ];
-            spawns.leaf =
+            spawns.leaf.produced = "leaf";
+            spawns.leaf.builder =
               _: id:
               form (
                 if id == "h" then
