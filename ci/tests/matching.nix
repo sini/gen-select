@@ -5,6 +5,7 @@
 # when two roots share a label and differ in kind), and one that puts `has` on the lever (unsound:
 # `has` reads children, which the path does not decide).
 {
+  lib,
   genSelect,
   genSchema,
   genMerge,
@@ -106,6 +107,33 @@ let
     };
     hasNeedle = sel.has (sel.kind schema.needle);
   };
+  # Two `host` kinds differing only at a sealed component (an option typed with a nixpkgs `lib.types`
+  # type) mint ONE mark, and the matcher refuses the pair by name. Two roots under one label, one of
+  # each kind, fall in one (mark, label) class.
+  mkHost =
+    t:
+    (genSchema.evalSchema { } [ { config.schema.host.options.addr = mkOption { type = t; }; } ]).host;
+  kS = mkHost lib.types.str;
+  kI = mkHost lib.types.int;
+  sealedPair =
+    let
+      tbl = {
+        "hosts/a" = node kS "hosts" null;
+        "hosts/b" = node kI "hosts" null;
+      };
+    in
+    {
+      inherit tbl;
+      ids = builtins.attrNames tbl;
+    };
+  sealedCtx = sel.adapters.registry.mkContext {
+    nodes = sealedPair.ids;
+    data = _: { };
+    parent = _: null;
+    kindFor = id: sealedPair.tbl.${id}.kind;
+    entryFor = _: { id_hash = throw "PLANT-identity-demanded"; };
+  };
+  refusedV = v: !(builtins.tryEval (builtins.deepSeq v v)).success;
   razor = name: s: sel.matching s (fixture name).ctx (fixture name).ids == perNode (fixture name) s;
 in
 {
@@ -176,6 +204,23 @@ in
       expected = {
         mutant = false;
         matching = [ "hosts/h0" ];
+      };
+    };
+    # Same mark, different sealed subjects: the per-node matcher refuses the second root by name, so
+    # `matching` must too, not reuse the first root's answer. A selector of another kind's mark
+    # decides both `false` without a refusal, per node and in the set alike.
+    test-a-sealed-collision-in-one-class-is-not-reused = {
+      expr = {
+        marksEqual = (sel.kind kS).identity == (sel.kind kI).identity;
+        perNode = refusedV (builtins.filter (id: sel.matches (sel.kind kS) id sealedCtx) sealedPair.ids);
+        matching = refusedV (sel.matching (sel.kind kS) sealedCtx sealedPair.ids);
+        otherMark = sel.matching (sel.kind schema.needle) sealedCtx sealedPair.ids;
+      };
+      expected = {
+        marksEqual = true;
+        perNode = true;
+        matching = true;
+        otherMark = [ ];
       };
     };
     # A selector the door refuses never reaches the lever.

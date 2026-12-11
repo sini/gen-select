@@ -398,24 +398,58 @@ let
   # unsound (two roots under one label but of different kinds).
   #
   # A node whose kind refuses by name refuses here when the selector reads kind, also where the
-  # per-node matcher would have short-circuited past it: louder, never a different answer.
+  # per-node matcher would have short-circuited past it: louder, never a different answer. A node
+  # whose kinds share the representative's marks but not its sealed subjects is matched per node.
   matching =
     selector: ctx: ids:
     let
       w = doorWalk selector;
-      kindPart =
+      # The node's projected kind key, or null (not entity-backed, kind-blind or malformed).
+      kindKeyOf =
         id:
         let
           i = (ctx.data id).__identity or null;
           k = if builtins.isAttrs i then i.kind or null else null;
         in
-        if i == null then
-          "-"
-        else if builtins.isAttrs k && k ? identity then
+        if builtins.isAttrs k && k ? identity then k else null;
+      kindKeys = builtins.listToAttrs (
+        map (id: {
+          name = id;
+          value = kindKeyOf id;
+        }) ids
+      );
+      kindAt = id: kindKeys.${id} or (kindKeyOf id);
+      kindPart =
+        id:
+        let
+          k = kindAt id;
+        in
+        if k != null then
           k.identity
+        else if ((ctx.data id).__identity or null) == null then
+          "-"
         else
           # kind-blind or malformed: one class, whose representative the matcher refuses by name
           "?";
+      # ★ THE MARK IS NOT THE WHOLE KIND. Two kinds differing only at sealed components mint one mark,
+      # and the per-node matcher refuses such a pair by name (`kindEq`'s sealed-collision arm). So a
+      # class is reused only for a node whose kinds along the path are the representative's own
+      # (their sealed subjects equal, which for one kind value is one shared attrset); any other
+      # node of the class is matched per node, and meets the matcher's own refusal there.
+      sealedPath =
+        id:
+        let
+          p = ctx.parent id;
+          k = kindAt id;
+        in
+        (if p == null then [ ] else sealedPaths.${p} or (sealedPath p))
+        ++ [ (if k == null then null else k.sealed) ];
+      sealedPaths = builtins.listToAttrs (
+        map (id: {
+          name = id;
+          value = sealedPath id;
+        }) ids
+      );
       labelPart = id: if ctx ? containedAs then builtins.toJSON (ctx.containedAs id) else "?";
       step = id: (if w.kind then kindPart id else "") + (if w.label then "|" + labelPart id else "");
       keyOf =
@@ -431,23 +465,28 @@ let
         }) ids
       );
       # `listToAttrs` keeps the first occurrence of a name: the first id met on each class.
-      decided = builtins.mapAttrs (_: rep: matchOne selector rep ctx) (
-        builtins.listToAttrs (
-          map (id: {
-            name = keys.${id};
-            value = id;
-          }) ids
-        )
+      reps = builtins.listToAttrs (
+        map (id: {
+          name = keys.${id};
+          value = id;
+        }) ids
       );
+      decided = builtins.mapAttrs (_: rep: matchOne selector rep ctx) reps;
+      reuse =
+        id:
+        let
+          k = keys.${id};
+        in
+        if !w.kind || sealedPaths.${id} == sealedPaths.${reps.${k}} then
+          decided.${k}
+        else
+          matchOne selector id ctx;
     in
     if !(builtins.isList ids) then
       throw "gen-select.matching: `ids` must be a list of node ids; got ${builtins.typeOf ids}."
     else
       builtins.seq w (
-        if w.children then
-          builtins.filter (id: matchOne selector id ctx) ids
-        else
-          builtins.filter (id: decided.${keys.${id}}) ids
+        if w.children then builtins.filter (id: matchOne selector id ctx) ids else builtins.filter reuse ids
       );
 in
 {
