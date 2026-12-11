@@ -173,7 +173,7 @@ let
 in
 constructors
 // {
-  inherit (match) matches;
+  inherit (match) matches declaredOnly matching;
   adapters = {
     scope = scopeAdapter;
     graph = graphAdapter;

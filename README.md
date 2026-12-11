@@ -78,15 +78,16 @@ sel.matches (sel.attrs { role = "backend"; }) "api" myContext
 
 ### Context shape
 
-`matches` takes a context record with five accessor functions:
+`matches` takes a context record with five accessor functions, and an optional sixth, `containedAs`:
 
-| Field       | Type               | Purpose                                     |
-| ----------- | ------------------ | ------------------------------------------- |
-| `data`      | `id -> attrset`    | attribute data for a node                   |
-| `parent`    | `id -> id \| null` | immediate parent                            |
-| `children`  | `id -> [id]`       | direct children                             |
-| `ancestors` | `id -> [id]`       | ancestor chain (parent to root)             |
-| `siblings`  | `id -> [id]`       | sibling nodes (same parent, excluding self) |
+| Field                    | Type                   | Purpose                                                                                                                                             |
+| ------------------------ | ---------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data`                   | `id -> attrset`        | attribute data for a node                                                                                                                           |
+| `parent`                 | `id -> id \| null`     | immediate parent                                                                                                                                    |
+| `children`               | `id -> [id]`           | direct children                                                                                                                                     |
+| `ancestors`              | `id -> [id]`           | ancestor chain (parent to root)                                                                                                                     |
+| `siblings`               | `id -> [id]`           | sibling nodes (same parent, excluding self)                                                                                                         |
+| `containedAs` (optional) | `id -> string \| null` | the label of the node's incoming containment edge; only `sel.containedAs` reads it, and a context without it is refused by name there (label-blind) |
 
 The `id` is not stored in the context — it is the second argument to `matches`.
 
@@ -105,24 +106,36 @@ sel.matches (sel.attrs { type = "service"; }) "web" ctx
 
 ### Constructors
 
-| Constructor                                | Signature                                  | Matches when                                                                                                                                                         |
-| ------------------------------------------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `sel.star`                                 | `-> selector`                              | always                                                                                                                                                               |
-| `sel.attrs a`                              | `attrset -> selector`                      | all k:v in `a` equal in `data id`; missing key = no match                                                                                                            |
-| `sel.node K e`                             | `kind-value -> registry-entry -> selector` | the node's projected identity (`__identity.id_hash`) equals the entry's `id_hash`; at a sealed kind, the kinds are compared too (a sealed collision refuses by name) |
-| `sel.kind K`                               | `kind-value -> selector`                   | the node's projected kind (`__identity.kind`) is `K` by minted identity                                                                                              |
-| `sel.subkind K`                            | `kind-value -> selector`                   | the node's projected kind is `K`, or has `K` among its transitive ancestors, each decided as `sel.kind` decides                                                      |
-| `sel.and ss`                               | `[selector] -> selector`                   | all match; `sel.and [] = true`                                                                                                                                       |
-| `sel.anyOf ss`                             | `[selector] -> selector`                   | any matches; `sel.anyOf [] = false`                                                                                                                                  |
-| `sel.not s`                                | `selector -> selector`                     | does not match                                                                                                                                                       |
-| `sel.has s`                                | `selector -> selector`                     | any child matches                                                                                                                                                    |
-| `sel.within s`                             | `selector -> selector`                     | any ancestor matches                                                                                                                                                 |
-| `sel.parentMatches s`                      | `selector -> selector`                     | immediate parent matches                                                                                                                                             |
-| `sel.child { parent; child; }`             | `{ parent; child; } -> selector`           | sugar: `and [ c (parentMatches p) ]`                                                                                                                                 |
-| `sel.descendant { ancestor; descendant; }` | `{ ancestor; descendant; } -> selector`    | sugar: `and [ d (within a) ]`                                                                                                                                        |
-| `sel.when fn`                              | `fn -> selector`                           | `fn id ctx` returns true                                                                                                                                             |
+| Constructor                                | Signature                                  | Matches when                                                                                                                                                           |
+| ------------------------------------------ | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `sel.star`                                 | `-> selector`                              | always                                                                                                                                                                 |
+| `sel.attrs a`                              | `attrset -> selector`                      | all k:v in `a` equal in `data id`; missing key = no match                                                                                                              |
+| `sel.node K e`                             | `kind-value -> registry-entry -> selector` | the node's projected identity (`__identity.id_hash`) equals the entry's `id_hash`; at a sealed kind, the kinds are compared too (a sealed collision refuses by name)   |
+| `sel.kind K`                               | `kind-value -> selector`                   | the node's projected kind (`__identity.kind`) is `K` by minted identity                                                                                                |
+| `sel.subkind K`                            | `kind-value -> selector`                   | the node's projected kind is `K`, or has `K` among its transitive ancestors, each decided as `sel.kind` decides                                                        |
+| `sel.and ss`                               | `[selector] -> selector`                   | all match; `sel.and [] = true`                                                                                                                                         |
+| `sel.anyOf ss`                             | `[selector] -> selector`                   | any matches; `sel.anyOf [] = false`                                                                                                                                    |
+| `sel.not s`                                | `selector -> selector`                     | does not match                                                                                                                                                         |
+| `sel.has s`                                | `selector -> selector`                     | any child matches                                                                                                                                                      |
+| `sel.within s`                             | `selector -> selector`                     | any ancestor matches                                                                                                                                                   |
+| `sel.parentMatches s`                      | `selector -> selector`                     | immediate parent matches                                                                                                                                               |
+| `sel.child { parent; child; }`             | `{ parent; child; } -> selector`           | sugar: `and [ c (parentMatches p) ]`                                                                                                                                   |
+| `sel.descendant { ancestor; descendant; }` | `{ ancestor; descendant; } -> selector`    | sugar: `and [ d (within a) ]`                                                                                                                                          |
+| `sel.containedAs l`                        | `string -> selector`                       | the node's incoming containment edge is labelled `l`, read through the context's `containedAs` accessor (never an identifier's text); a root no label names is `false` |
+| `sel.when fn`                              | `fn -> selector`                           | `fn id ctx` returns true                                                                                                                                               |
 
-The distinct `__sel` tags are: `"star"`, `"attrs"`, `"entity"`, `"kind"`, `"subkind"`, `"and"`, `"any"`, `"not"`, `"has"`, `"within"`, `"parentMatches"`, `"when"` (and `"coord"` from the product adapter).
+The distinct `__sel` tags are: `"star"`, `"attrs"`, `"entity"`, `"kind"`, `"subkind"`, `"and"`, `"any"`, `"not"`, `"has"`, `"within"`, `"parentMatches"`, `"containedAs"`, `"when"` (and `"coord"` from the product adapter).
+
+### declaredOnly and matching
+
+```
+declaredOnly : selector -> selector
+matching     : selector -> ctx -> [id] -> [id]
+```
+
+`declaredOnly` is the door for selectors over declared structure only. It walks the selector's tree once against a closed allow-list (`star`, `kind`, `subkind`, `containedAs`, `and`, `any`, `not`, `has`, `within`, `parentMatches`) and returns the selector unchanged. Any other tag is refused by name: `when` (it applies a caller's function), `attrs` (it reads data values), `entity` and `coord` (they force identity values), and any tag not yet ruled in. The walk reads no node and no value, so a closure inside a refused tag is never applied.
+
+`matching` is the set form of `matches`: it answers `filter (id: matches selector id ctx) ids`, in `ids`' order, for a selector the door admits. A selector without `has` reads only the kind and the incoming label of a node and of its ancestors, so it is decided once per (kind, label) path from the root and the answer is reused for every node on that path. A selector with `has` reads children and is matched per node.
 
 Note: `child` and `descendant` are sugar — they expand at construction time to `and` compositions and carry no distinct `__sel` tag at runtime. (`sel.entityKind` was removed — see [Identity-bearing selectors](#identity-bearing-selectors).)
 
@@ -224,15 +237,16 @@ adapters.scope.mkContext : {
 } -> context
 ```
 
-Builds a selector context from gen-scope's `node` accessor and its query surface. `childrenIds` is gen-scope's `childrenIds` applied to the evaluation (`childrenIds = genScope.childrenIds ev;`): the selected, spawned and `nta` children in production order. It is required, with no default: the node's `children` attribute alone is the selected half. An on-demand `nta` family is absent from it, as it is from gen-scope's enumerated view. Maps them to the five context fields:
+Builds a selector context from gen-scope's `node` accessor and its query surface. `childrenIds` is gen-scope's `childrenIds` applied to the evaluation (`childrenIds = genScope.childrenIds ev;`): the selected, spawned and `nta` children in production order. It is required, with no default: the node's `children` attribute alone is the selected half. An on-demand `nta` family is absent from it, as it is from gen-scope's enumerated view. Maps them to the five context fields, and to the optional sixth when its caller passes it:
 
-| Context field | Implementation                                                               |
-| ------------- | ---------------------------------------------------------------------------- |
-| `data`        | `id: (project (node id)) // { __identity = …; }`                             |
-| `parent`      | `id: (node id).parent`                                                       |
-| `children`    | `childrenIds`, doored (a non-function or a non-list result is a named throw) |
-| `ancestors`   | walks `parent` chain, cycle-safe                                             |
-| `siblings`    | `childrenIds` of the parent, excluding self; `[ ]` at a root                 |
+| Context field | Implementation                                                                                                      |
+| ------------- | ------------------------------------------------------------------------------------------------------------------- |
+| `data`        | `id: (project (node id)) // { __identity = …; }`                                                                    |
+| `parent`      | `id: (node id).parent`                                                                                              |
+| `children`    | `childrenIds`, doored (a non-function or a non-list result is a named throw)                                        |
+| `ancestors`   | walks `parent` chain, cycle-safe                                                                                    |
+| `siblings`    | `childrenIds` of the parent, excluding self; `[ ]` at a root                                                        |
+| `containedAs` | the caller's `containedAs`, gen-scope's query `genScope.containedAs ev` (optional; a non-function is a named throw) |
 
 The enriched adapter composes a reserved `__identity` record (record or `null`) **outside** the projection and merges it last, so identity/kind selectors work through it and a user decl named `__identity` can never shadow it. `__identity.kind` is the key of the gen-schema kind value the node carries (`n.kindValue`, which gen-scope stamps on every node of a kind declared `mkKind { kindValue = schema.<kind>; }`), so `sel.kind` compares minted identities; a node carrying no value is a named refusal, and so is one carrying a value with no mint (a positional node `kind` is a name, not a kind declaration, and is never projected as one). The carried value is the one gen-scope admitted: its evaluator refuses a node whose value contradicts its registered kind's, and in a scope whose registry declares no value, a node-carried value is that node's own declaration and is authoritative here; `entryFor` defaults to the node itself when it carries `id_hash` (else `null`); a framework whose identity lives under its own key supplies `entryFor`. `__identity` is always present through this adapter, so node/kind selectors are never silently inert.
 

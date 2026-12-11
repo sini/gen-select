@@ -69,6 +69,11 @@
       # unconditionally and would crash on them rather than fail a cell. Second output instead.
       extraModules = [
         ./tests-error.nix
+        # The declared-structure door's and the label operator's refusals, by message (den-hoag-f77c8 U1b).
+        ./tests-error-door.nix
+        # The counted cells (`apps.<system>.tests-process`), run by `ci --tests-process` under the
+        # column's evaluator, one process per cell, never as a sandboxed check.
+        ./tests-process.nix
       ];
     };
 }

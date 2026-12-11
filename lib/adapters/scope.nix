@@ -28,12 +28,18 @@
         in
         if n ? id_hash then n else null
       ),
-      # Accessor names (drawn from data/parent/children/ancestors/siblings) that
+      # Accessor names (drawn from data/parent/children/ancestors/siblings/containedAs) that
       # read a graph still under construction. Passed straight through to the
       # returned context for gen-select's discrete/monotone separation
       # (match.nix's discreteCtx) to clear at a non-monotone read. Conservative
       # default: a context that declares nothing in flight is unchanged.
       inFlight ? [ ],
+      # id -> label | null: the label of each node's incoming containment edge. Pass gen-scope's
+      # query, `containedAs = genScope.containedAs <evaluation>;`, as `childrenIds` is passed: it
+      # answers every channel (a root's label, a spawned child's entry key, an `nta` child's NTA
+      # name). No record field is read. Absent, the context carries no label accessor and
+      # `sel.containedAs` refuses it as label-blind; every other selector is untouched.
+      containedAs ? null,
     }:
     let
       # The totality doors on the required `childrenIds` (product.nix's `coordsFor` shape):
@@ -53,7 +59,15 @@
           else
             c;
     in
-    {
+    (
+      if containedAs == null then
+        { }
+      else if builtins.isFunction containedAs then
+        { inherit containedAs; }
+      else
+        throw "gen-select: adapters.scope.mkContext's `containedAs` must be a function (id -> label | null); got ${builtins.typeOf containedAs}."
+    )
+    // {
       inherit inFlight;
       # __identity is composed OUTSIDE the projection and merged last, so it is
       # always present (record or null) and a user decl named __identity can never
