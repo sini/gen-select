@@ -2,11 +2,11 @@
   "nodes": {
     "gen-algebra": {
       "locked": {
-        "lastModified": 1796997855,
-        "narHash": "sha256-vZU59jeuweETbzIUDN04LwJaGEUL01qwUr2lw+Zb7Ag=",
+        "lastModified": 1797176840,
+        "narHash": "sha256-WTWyhmJw8ZmtGVodRIUln1LPWdhFMuHQ2cTFYT0of2Y=",
         "owner": "sini",
         "repo": "gen-algebra",
-        "rev": "bb69c2037785d0c4b2c18f24ceff3eb2500f59fd",
+        "rev": "03aacd9e90fed70fe26b45803daf0ab7c42ec578",
         "type": "github"
       },
       "original": {
