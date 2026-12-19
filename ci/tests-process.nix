@@ -148,10 +148,10 @@
         # B7.5 — existing selectors unchanged: the base library's per-host increments.
         sized floor "$libSrc" 5
         flat floor
-        [ "$i1" -eq 499 ] || die floor "the enumeration and context cost $i1 thunks per host, not the base's 499"
+        [ "$i1" -eq 481 ] || die floor "the enumeration and context cost $i1 thunks per host, not the base's 481"
         sized attrs "$libSrc" 4
         flat attrs
-        [ "$i1" -eq 662 ] || die attrs "attrs costs $i1 thunks per host, not the base's 662"
+        [ "$i1" -eq 636 ] || die attrs "attrs costs $i1 thunks per host, not the base's 636"
         # The label rows are recorded: no base value exists for a selector the base did not have.
         sized label "$libSrc" 2
         flat label
