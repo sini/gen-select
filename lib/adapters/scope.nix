@@ -1,4 +1,8 @@
-{ isSchemaKind, projectedKindKey }:
+{
+  protect,
+  isSchemaKind,
+  projectedKindKey,
+}:
 {
   mkContext =
     {
@@ -28,11 +32,7 @@
         in
         if n ? id_hash then n else null
       ),
-      # Accessor names (drawn from data/parent/children/ancestors/siblings/containedAs) that
-      # read a graph still under construction. Passed straight through to the
-      # returned context for gen-select's discrete/monotone separation
-      # (match.nix's discreteCtx) to clear at a non-monotone read. Conservative
-      # default: a context that declares nothing in flight is unchanged.
+      # Close the declared inputs over derived views before discreteCtx clears them.
       inFlight ? [ ],
       # id -> label | null: the label of each node's incoming containment edge. Pass gen-scope's
       # query, `containedAs = genScope.containedAs <evaluation>;`, as `childrenIds` is passed: it
@@ -68,7 +68,7 @@
         throw "gen-select: adapters.scope.mkContext's `containedAs` must be a function (id -> label | null); got ${builtins.typeOf containedAs}."
     )
     // {
-      inherit inFlight;
+      inFlight = protect inFlight;
       # __identity is composed OUTSIDE the projection and merged last, so it is
       # always present (record or null) and a user decl named __identity can never
       # shadow it (reserved-namespace discipline). `kind` is the node's carried kind

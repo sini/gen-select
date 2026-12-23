@@ -6,6 +6,7 @@
 # accessor shape (nodeIds + coordsFor) satisfied by gen-product's `pgraph.nodes` +
 # `pgraph.product.coordsOf` — no gen-product import (pure structural translator).
 {
+  protect,
   and,
   isSchemaKind,
   kindKey,
@@ -109,11 +110,7 @@ in
       coordsFor, # nodeId -> { <dim> = registry-entry; … } — gen-product's product.coordsOf
       dataFor ? (_: { }), # nodeId -> attrset (extra matchable node data)
       parent ? (_: null), # product lattices are flat by default; overridable
-      # Accessor names (drawn from data/parent/children/ancestors/siblings) that
-      # read a graph still under construction. Passed straight through to the
-      # returned context for gen-select's discrete/monotone separation
-      # (match.nix's discreteCtx) to clear at a non-monotone read. Conservative
-      # default: a context that declares nothing in flight is unchanged.
+      # Close the declared inputs over derived views before discreteCtx clears them.
       inFlight ? [ ],
       # dim -> the kind VALUE of that factor's coordinates. A factor is one registry, so one kind
       # per dimension. Projected once as kind keys, published as the context field `coordKinds`
@@ -165,7 +162,8 @@ in
                 c;
           __identity = null;
         };
-      inherit parent inFlight;
+      inherit parent;
+      inFlight = protect inFlight;
       coordKinds = kindKeys;
       # With the default flat `parent` these all yield [ ]; when `parent` is supplied
       # the registry adapter's derivations apply (structural selectors over the

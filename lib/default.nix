@@ -162,11 +162,48 @@ let
       selectorKind
       ;
   };
-  scopeAdapter = import ./adapters/scope.nix { inherit isSchemaKind projectedKindKey; };
+  # Siblings also depend on the child domain when implemented by a same-parent scan.
+  protectDerived =
+    inverse: names:
+    if !builtins.isList names || names == [ ] then
+      names
+    else
+      let
+        parent = builtins.elem "parent" names;
+        children = builtins.elem "children" names;
+        extra =
+          if parent then
+            (
+              if inverse then
+                [
+                  "ancestors"
+                  "children"
+                  "siblings"
+                ]
+              else
+                [
+                  "ancestors"
+                  "siblings"
+                ]
+            )
+          else if children then
+            [ "siblings" ]
+          else
+            [ ];
+      in
+      if extra == [ ] then names else names ++ builtins.filter (n: !(builtins.elem n names)) extra;
+  scopeAdapter = import ./adapters/scope.nix {
+    protect = protectDerived false;
+    inherit isSchemaKind projectedKindKey;
+  };
   graphAdapter = import ./adapters/graph.nix { inherit (match) matches; };
-  registryAdapter = import ./adapters/registry.nix { inherit isSchemaKind projectedKindKey; };
+  registryAdapter = import ./adapters/registry.nix {
+    protect = protectDerived true;
+    inherit isSchemaKind projectedKindKey;
+  };
   programAdapter = import ./adapters/program.nix { };
   productAdapter = import ./adapters/product.nix {
+    protect = protectDerived true;
     inherit (constructors) and;
     inherit isSchemaKind kindKey projectedKindKey;
   };

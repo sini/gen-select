@@ -60,6 +60,32 @@ let
   kid = "h/needles/m";
   needles = sel.containedAs "needles";
   blindMsg = "^gen-select: sel\\.containedAs matched against a label-blind context \\(it has no `containedAs` accessor\\)\\. Use adapters\\.scope\\.mkContext, or supply `containedAs` \\(id -> label \\| null\\)\\.$";
+  derived =
+    term: id: tag: acc:
+    let
+      read =
+        inFlight:
+        sel.matches term id (
+          sel.adapters.registry.mkContext {
+            inherit inFlight;
+            nodes = [
+              "a"
+              "b"
+            ];
+            data = _: { };
+            parent = i: if i == "b" then "a" else null;
+          }
+        );
+    in
+    {
+      expr =
+        assert read [ ] == (tag == "when");
+        read [ "parent" ];
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-select: sel\\.${tag} observes the in-flight accessor `${acc}` at a NON-MONOTONE position\\..*freeze the inputs this accessor depends on before removing their declarations from `inFlight`\\.$";
+      };
+    };
   nonMonotone =
     tag:
     "^gen-select: sel\\.${tag} observes the in-flight accessor `containedAs` at a NON-MONOTONE position\\.";
@@ -300,6 +326,10 @@ in
         msg = "^gen-select: sel\\.containedAs's context declares `inFlight` naming an accessor gen-select does not have \\(bogus\\); the accessor set is data parent children ancestors siblings containedAs\\.$";
       };
     };
+    test-in-flight-parent = derived (sel.not (sel.parentMatches sel.star)) "b" "not" "parent";
+    test-in-flight-ancestors = derived (sel.not (sel.within sel.star)) "b" "not" "ancestors";
+    test-in-flight-children = derived (sel.not (sel.has sel.star)) "a" "not" "children";
+    test-in-flight-siblings = derived (sel.when (id: c: c.siblings id == [ ])) "b" "when" "siblings";
     test-the-label-in-flight-refuses-at-the-top-level = {
       expr =
         assert sel.matches needles kid (ctxWith {

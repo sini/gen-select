@@ -1,4 +1,8 @@
-{ isSchemaKind, projectedKindKey }:
+{
+  protect,
+  isSchemaKind,
+  projectedKindKey,
+}:
 {
   mkContext =
     {
@@ -29,11 +33,7 @@
       # bare name is REFUSED by name: it is a reference, and resolving it needs the shared
       # resolver.
       kindFor ? (_: kind),
-      # Accessor names (drawn from data/parent/children/ancestors/siblings) that
-      # read a graph still under construction. Passed straight through to the
-      # returned context for gen-select's discrete/monotone separation
-      # (match.nix's discreteCtx) to clear at a non-monotone read. Conservative
-      # default: a context that declares nothing in flight is unchanged.
+      # Close the declared inputs over derived views before discreteCtx clears them.
       inFlight ? [ ],
     }:
     let
@@ -62,7 +62,8 @@
     # Force the kind-value guard when the caller relies on it (seq to WHNF): a
     # malformed `kind` argument throws as soon as the context is used.
     builtins.seq validatedKind {
-      inherit parent inFlight;
+      inherit parent;
+      inFlight = protect inFlight;
       # Same __identity record (or null) as the scope adapter, merged last over the
       # passed-through datum. `kind` is the normalized kindFor result (default: the
       # constant registry kind); a malformed entryFor result surfaces at first id_hash

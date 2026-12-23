@@ -226,6 +226,8 @@ inert through this adapter. `containedAs` is the caller's: pass gen-scope's quer
 the label accessor; no record field is read, and a non-function is a named throw. Absent, the
 context has no `containedAs` and `sel.containedAs` refuses it as label-blind.
 
+Registry, product and scope contexts accept `inFlight` (default `[]`). Declare inputs still under construction. All three protect siblings when either parent or children is in flight, and ancestors when parent is in flight. Registry and product also derive children from parent. Scope takes `childrenIds` separately, so declare `children` independently there. A negative read of a protected view refuses by name. Positive traversal remains available. Declare dependencies hidden inside your callbacks explicitly.
+
 ### `adapters.registry.mkContext`
 
 ```
