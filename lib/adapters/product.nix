@@ -2,9 +2,11 @@
 #
 # Imrich & Klavžar, Handbook of Product Graphs: vertices of a product graph are
 # coordinate tuples and a sub-product fixes a subset of coordinates. `coord`/`inSlice`
-# are the vertex-membership predicates of such sub-products. The adapter consumes an
-# accessor shape (nodeIds + coordsFor) satisfied by gen-product's `pgraph.nodes` +
-# `pgraph.product.coordsOf` — no gen-product import (pure structural translator).
+# are the vertex-membership predicates of such sub-products. The adapter consumes a
+# gen-product product (`pgraph.nodes` + `pgraph.product.{base,coordsOf}`) or a hand-wired
+# accessor shape (nodeIds + coordsFor) — no gen-product import (pure structural translator).
+# On a slice `coordsOf` answers the FREE dimensions only and `base` holds the fixed ones, so a
+# hand-wired `coordsFor` must join them: `id: pgraph.product.base // pgraph.product.coordsOf id`.
 {
   protect,
   and,
@@ -106,8 +108,9 @@ in
 
   mkContext =
     {
-      nodeIds, # [ nodeId ] — gen-product's pgraph.nodes
-      coordsFor, # nodeId -> { <dim> = registry-entry; … } — gen-product's product.coordsOf
+      product ? null, # a gen-product product, slice or restriction (`pgraph`); or, by hand, both of:
+      nodeIds ? null, # [ nodeId ]
+      coordsFor ? null, # nodeId -> { <dim> = registry-entry; … }, every dimension, a fixed one included
       dataFor ? (_: { }), # nodeId -> attrset (extra matchable node data)
       parent ? (_: null), # product lattices are flat by default; overridable
       # Close the declared inputs over derived views before discreteCtx clears them.
@@ -123,8 +126,35 @@ in
       # while a kind WITH sealed components is refused by name, even on the coordinate's own cell,
       # because an identity is demanded of a compared value with no subject in hand (ADR-0034).
       kinds ? { },
-    }:
+    }@args:
     let
+      inherit (wiring) cellIds coordsOfCell;
+      wiring =
+        if !(args ? product) then
+          {
+            cellIds = nodeIds;
+            coordsOfCell = coordsFor;
+          }
+        else if
+          !(
+            builtins.isAttrs product
+            && product ? nodes
+            && builtins.isAttrs (product.product or null)
+            && product.product ? base
+            && product.product ? coordsOf
+          )
+        then
+          throw "gen-select: adapters.product.mkContext's `product` must be a gen-product product (an attrset with `nodes`, `product.base` and `product.coordsOf`); got ${
+            if builtins.isAttrs product then "an attrset without them" else builtins.typeOf product
+          }."
+        else
+          let
+            inherit (product.product) base coordsOf;
+          in
+          {
+            cellIds = product.nodes;
+            coordsOfCell = if base == { } then coordsOf else id: base // coordsOf id;
+          };
       kindKeys = builtins.mapAttrs (
         dim: k:
         if isSchemaKind k then
@@ -134,8 +164,15 @@ in
             if builtins.isString k then "the kind name \"${k}\"" else builtins.typeOf k
           }."
       ) kinds;
+      checked =
+        if args ? product && (args ? nodeIds || args ? coordsFor) then
+          throw "gen-select: adapters.product.mkContext takes `product`, or `nodeIds` and `coordsFor`, not both; `product` already supplies the cells and their coordinates."
+        else if !(args ? product || args ? nodeIds && args ? coordsFor) then
+          throw "gen-select: adapters.product.mkContext needs `product`, or both `nodeIds` and `coordsFor`."
+        else
+          null;
     in
-    {
+    builtins.seq checked {
       # Cells are not entities: __identity is null (an entity-backed-cell variant can
       # pass richer dataFor later). __coords carries the coordinate tuple; merged last.
       data =
@@ -150,11 +187,11 @@ in
           # match.nix's `?` test, never a throw (ADR-0025 item 1; mirrors this
           # file's own discreteCtx house rule in match.nix).
           __coords =
-            if !(builtins.isFunction coordsFor) then
-              throw "gen-select: adapters.product.mkContext's `coordsFor` must be a function (nodeId -> { <dim> = registry-entry; ... }); got ${builtins.typeOf coordsFor}."
+            if !(builtins.isFunction coordsOfCell) then
+              throw "gen-select: adapters.product.mkContext's `coordsFor` must be a function (nodeId -> { <dim> = registry-entry; ... }); got ${builtins.typeOf coordsOfCell}."
             else
               let
-                c = coordsFor id;
+                c = coordsOfCell id;
               in
               if !(builtins.isAttrs c) then
                 throw "gen-select: adapters.product.mkContext's `coordsFor` must return an attrset of dimension -> registry-entry for cell ${id}; got ${builtins.typeOf c} (an under-applied coordsFor returns a function here)."
@@ -168,7 +205,7 @@ in
       # With the default flat `parent` these all yield [ ]; when `parent` is supplied
       # the registry adapter's derivations apply (structural selectors over the
       # containment lattice are gen-product's business, not the matcher's).
-      children = id: builtins.filter (nid: parent nid == id) nodeIds;
+      children = id: builtins.filter (nid: parent nid == id) cellIds;
       ancestors =
         id:
         let
@@ -193,6 +230,6 @@ in
         if p == null then
           [ ]
         else
-          builtins.filter (cid: cid != id) (builtins.filter (nid: parent nid == p) nodeIds);
+          builtins.filter (cid: cid != id) (builtins.filter (nid: parent nid == p) cellIds);
     };
 }

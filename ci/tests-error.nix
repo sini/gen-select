@@ -870,6 +870,48 @@ in
           msg = "^gen-select: adapters\\.product\\.mkContext's `coordsFor` must return an attrset of dimension -> registry-entry for cell c1; got string \\(an under-applied coordsFor returns a function here\\)\\.$";
         };
       };
+    test-product-beside-nodeids-refused = {
+      expr = sel.adapters.product.mkContext {
+        product = { };
+        nodeIds = [ ];
+      };
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-select: adapters\\.product\\.mkContext takes `product`, or `nodeIds` and `coordsFor`, not both; `product` already supplies the cells and their coordinates\\.$";
+      };
+    };
+    test-product-beside-coordsfor-refused = {
+      expr = sel.adapters.product.mkContext {
+        product = { };
+        coordsFor = _: { };
+      };
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-select: adapters\\.product\\.mkContext takes `product`, or `nodeIds` and `coordsFor`, not both;";
+      };
+    };
+    test-no-product-and-half-the-wiring-refused = {
+      expr = sel.adapters.product.mkContext { nodeIds = [ ]; };
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-select: adapters\\.product\\.mkContext needs `product`, or both `nodeIds` and `coordsFor`\\.$";
+      };
+    };
+    # `pg.product`, the metadata record, in the place of `pg`.
+    test-product-not-a-product-refused = {
+      expr =
+        (sel.adapters.product.mkContext {
+          product = {
+            base = { };
+            coordsOf = _: { };
+          };
+        }).data
+          "c1";
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-select: adapters\\.product\\.mkContext's `product` must be a gen-product product \\(an attrset with `nodes`, `product\\.base` and `product\\.coordsOf`\\); got an attrset without them\\.$";
+      };
+    };
     test-entryfor-pattern-formal-uncatchable = {
       expr =
         let

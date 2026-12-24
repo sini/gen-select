@@ -67,6 +67,46 @@ let
   matchCells = selector: builtins.filter (id: sel.matches selector id ctx) nodeIds;
   sortStr = builtins.sort (a: b: a < b);
 
+  # gen-product's record shape: a view keeps the cells extending `base`, and its `coordsOf` answers the
+  # free dimensions only.
+  viewOf = base: {
+    nodes = builtins.filter (
+      id: builtins.all (d: coordMap.${id}.${d}.id_hash == base.${d}.id_hash) (builtins.attrNames base)
+    ) nodeIds;
+    product = {
+      inherit base;
+      coordsOf = id: removeAttrs coordMap.${id} (builtins.attrNames base);
+    };
+  };
+  whole = viewOf { };
+  slice = viewOf { host = h1; };
+  nested = viewOf {
+    host = h1;
+    user = u2;
+  };
+  byProduct = pg: P.mkContext { product = pg; };
+  byHand =
+    pg:
+    P.mkContext {
+      nodeIds = pg.nodes;
+      coordsFor = id: pg.product.base // pg.product.coordsOf id;
+    };
+  bare =
+    pg:
+    P.mkContext {
+      nodeIds = pg.nodes;
+      coordsFor = pg.product.coordsOf;
+    };
+  # Cells matched by a fixed-dimension selector, its negation, another host, and a user.
+  tally =
+    mk: pg:
+    map (selector: builtins.length (builtins.filter (id: sel.matches selector id (mk pg)) pg.nodes)) [
+      (P.coord "host" kH h1)
+      (sel.not (P.coord "host" kH h1))
+      (P.coord "host" kH h2)
+      (P.coord "user" kU u2)
+    ];
+
   # Heterogeneous cell missing the user dimension.
   hetCtx = P.mkContext {
     nodeIds = [ "x" ];
@@ -172,6 +212,98 @@ in
     test-malformed-coord-throws = {
       expr = throws (sel.matches (P.coord "host" kH h1) "b" badCtx);
       expected = true;
+    };
+
+    # ---- a slice's fixed dimensions are part of its cells ----
+    test-product-whole = {
+      expr = map (mk: tally mk whole) [
+        byProduct
+        byHand
+        bare
+      ];
+      expected = [
+        [
+          2
+          2
+          2
+          2
+        ]
+        [
+          2
+          2
+          2
+          2
+        ]
+        [
+          2
+          2
+          2
+          2
+        ]
+      ];
+    };
+    test-product-slice = {
+      expr = map (mk: tally mk slice) [
+        byProduct
+        byHand
+      ];
+      expected = [
+        [
+          2
+          0
+          0
+          1
+        ]
+        [
+          2
+          0
+          0
+          1
+        ]
+      ];
+    };
+    test-product-nested-slice = {
+      expr = map (mk: tally mk nested) [
+        byProduct
+        byHand
+      ];
+      expected = [
+        [
+          1
+          0
+          0
+          1
+        ]
+        [
+          1
+          0
+          0
+          1
+        ]
+      ];
+    };
+    # the bare `coordsOf` of a slice lacks the fixed dimension, which reads as a missing one.
+    test-bare-coordsof-loses-the-fixed-dimension = {
+      expr = tally bare slice;
+      expected = [
+        0
+        2
+        0
+        1
+      ];
+    };
+    test-product-missing-dim-false = {
+      expr = sel.matches (P.coord "env" kH h1) "c11" (byProduct slice);
+      expected = false;
+    };
+    test-product-supplies-the-cells = {
+      expr =
+        (P.mkContext {
+          product = slice;
+          parent = id: if id == "c12" then "c11" else null;
+        }).children
+          "c11";
+      expected = [ "c12" ];
     };
 
     # ---- coord construction ----
