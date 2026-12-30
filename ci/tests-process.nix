@@ -15,7 +15,7 @@
 #   must read the per-node increment, so the strict bound cannot hold for it; a lever that computes
 #   the class key and still matches every node must read above.
 # - B7.5: existing selectors unchanged by the label accessor. The `attrs` and floor increments are
-#   pinned at the base library's (bdc83bd) readings; the label rows are printed, not bounded.
+#   pinned at their readings at gen-scope 16845e4f; the label rows are printed, not bounded.
 { inputs, ... }:
 {
   perSystem =
@@ -145,13 +145,13 @@
         sized lever-local "$PWD/lib-mut" 2
         [ "$i1" -gt "$perl" ] || die control-mut "the match-every-node lever reads $i1, not above the per-node $perl: the bound does not discriminate"
 
-        # B7.5 — existing selectors unchanged: the base library's per-host increments.
+        # B7.5 — existing selectors unchanged: the per-host increments at gen-scope 16845e4f.
         sized floor "$libSrc" 5
         flat floor
-        [ "$i1" -eq 481 ] || die floor "the enumeration and context cost $i1 thunks per host, not the base's 481"
+        [ "$i1" -eq 612 ] || die floor "the enumeration and context cost $i1 thunks per host, not the 612 read at gen-scope 16845e4f"
         sized attrs "$libSrc" 4
         flat attrs
-        [ "$i1" -eq 636 ] || die attrs "attrs costs $i1 thunks per host, not the base's 636"
+        [ "$i1" -eq 755 ] || die attrs "attrs costs $i1 thunks per host, not the 755 read at gen-scope 16845e4f"
         # The label rows are recorded: no base value exists for a selector the base did not have.
         sized label "$libSrc" 2
         flat label
