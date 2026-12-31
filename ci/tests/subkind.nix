@@ -193,7 +193,6 @@ in
     test-registry-projected-node-kind-record-pins-its-field-set = {
       expr = registryFields;
       expected = [
-        "ancestors"
         "identity"
         "name"
         "sealed"
@@ -203,7 +202,6 @@ in
     test-scope-projected-node-kind-record-pins-its-field-set = {
       expr = scopeFields;
       expected = [
-        "ancestors"
         "identity"
         "name"
         "sealed"
@@ -213,7 +211,6 @@ in
     test-product-projected-node-kind-record-pins-its-field-set = {
       expr = productFields;
       expected = [
-        "ancestors"
         "identity"
         "name"
         "sealed"

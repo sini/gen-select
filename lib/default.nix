@@ -67,14 +67,12 @@ let
     k@{
       kind,
       __sealed ? throw "gen-select: the kind value '${kind}' carries a mark but no sealed subjects (`__sealed`), so it cannot be compared as gen-schema's own `kindEq` compares it. Take the kind from a gen-schema that stamps both.",
-      __kindAncestors ? null,
       ...
     }:
     {
       identity = algebra.markOf k;
       name = kind;
       sealed = __sealed;
-      ancestors = __kindAncestors;
       # The kind value itself, a shared binding: what the stamp is read on (`nodeStamped`).
       value = k;
     };
@@ -86,8 +84,7 @@ let
   # projection, taken on the caller's word as its mark is.
   nodeStamped =
     site: k:
-    !(k ? value)
-    || (k.value ? __kindSelf && stampOk k.value)
+    stamped k
     || throw "${site}: the node's kind value '${k.name}' is not the value its schema built: a `//` over a kind value keeps its mark while changing what the mark stands for, and gen-schema's own `kindEq` refuses it. Project the kind value the schema published.";
 
   # THE ONE KIND RELATION: gen-schema's `kindEq` subject handed to the same helper `kindEq` calls, so
@@ -101,10 +98,34 @@ let
   # `kindMatch` at n=1600, building both subjects for every node cost 10,406 thunks more than
   # deciding the non-matching half here. Equal marks always reach the helper, so the true/refused
   # decision has one author.
+  # The stamp and the sealed comparison asked together: `served` answers `true` where `kindEq` would,
+  # and anything else (false, or a throw) takes `kindEq`'s own path, which says why. `honest` is the
+  # stamp where `==` answers, which allocates nothing; `stamped` falls back to `stampOk` where it
+  # throws.
+  honest = v@{ __kindSelf, ... }: builtins.isFunction __kindSelf && __kindSelf null == v;
+  served =
+    {
+      sealed,
+      value ? null,
+      ...
+    }:
+    other:
+    builtins.isAttrs sealed
+    && sealed == other.sealed
+    && !(sealed ? __departed)
+    && (value == null || value ? __kindSelf && honest value);
+  stamped =
+    {
+      value ? null,
+      ...
+    }:
+    value == null || value ? __kindSelf && ((builtins.tryEval (honest value)).value || stampOk value);
   kindEq =
     site: a: b:
     if a.identity != b.identity then
       false
+    else if (builtins.tryEval (served a b)).value then
+      true
     else
       assert nodeStamped site a;
       algebra.sealedCollisionEq site
@@ -174,6 +195,8 @@ let
       entityEq
       selectorKind
       nodeStamped
+      stamped
+      served
       ;
   };
   # Siblings also depend on the child domain when implemented by a same-parent scan.

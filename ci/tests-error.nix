@@ -741,7 +741,7 @@ in
         sel.matches (sel.kind kG) "axon" (registryCtx (_: kG // { glaze = "blue"; }));
       expectedError = {
         type = "ThrownError";
-        msg = "^gen-select: sel\\.kind: the node's kind value 'host' is not the value its schema built: a `//` over a kind value keeps its mark while changing what the mark stands for, and gen-schema's own `kindEq` refuses it\\. Project the kind value the schema published\\.$";
+        msg = "^gen-select: sel\\.kind: node axon: the node's kind value 'host' is not the value its schema built: a `//` over a kind value keeps its mark while changing what the mark stands for, and gen-schema's own `kindEq` refuses it\\. Project the kind value the schema published\\.$";
       };
     };
 
@@ -1126,7 +1126,7 @@ in
         data = _: {
           __identity = {
             id_hash = "h-s";
-            kind = removeAttrs ((ctx.data "s").__identity.kind) [ "ancestors" ];
+            kind = removeAttrs ((ctx.data "s").__identity.kind) [ "value" ];
           };
         };
         parent = _: null;

@@ -7,6 +7,8 @@
   entityEq,
   selectorKind,
   nodeStamped,
+  stamped,
+  served,
 }:
 let
   # Datafun (Arntzenius & Krishnaswami 2016) splits the typing context into a
@@ -188,7 +190,12 @@ let
         )
       then
         throw "gen-select: sel.kind matched against a projection whose __identity.kind for node ${id} is not a kind key ({ identity; name; sealed; }, what the registry adapter projects from a kind value); got ${builtins.typeOf data.__identity.kind}."
+      else if data.__identity.kind.identity != selector.identity then
+        false
+      else if (builtins.tryEval (served data.__identity.kind selector)).value then
+        true
       else
+        assert nodeStamped "gen-select: sel.kind: node ${id}" data.__identity.kind;
         kindEq "gen-select: sel.kind" data.__identity.kind selector
 
     else if tag == "subkind" then
@@ -208,12 +215,16 @@ let
       else
         let
           k = nodeKindKey "subkind" id data;
-          ancestors = k.ancestors or null;
+          ancestors = k.ancestors or (k.value.__kindAncestors or null);
         in
         if !(builtins.isAttrs ancestors) then
           throw "gen-select: sel.subkind matched against a projection whose __identity.kind for node ${id} carries no ancestor map (`ancestors`, gen-schema's `__kindAncestors`), so whether the node's kind is a subkind cannot be answered. Project the kind with the registry or scope adapter, from a gen-schema that publishes `__kindAncestors`."
         else if k.identity == selector.identity then
-          kindEq "gen-select: sel.subkind" k selector
+          if (builtins.tryEval (served k selector)).value then
+            true
+          else
+            assert nodeStamped "gen-select: sel.subkind: node ${id}" k;
+            kindEq "gen-select: sel.subkind" k selector
         else
           let
             a = ancestors.${selector.identity} or null;
@@ -221,7 +232,7 @@ let
           if a == null then
             false
           else
-            assert nodeStamped "gen-select: sel.subkind" k;
+            assert stamped k || nodeStamped "gen-select: sel.subkind: node ${id}" k;
             kindEq "gen-select: sel.subkind" (kindKey a) selector
 
     else if tag == "coord" then
@@ -355,12 +366,14 @@ let
         label = shape == "label";
         # the kind selectors the walk met: `matching` compares kind values only for nodes they can hit
         marks = if shape == "kind" then [ s ] else [ ];
+        sub = builtins.elem tag [ "subkind" ];
       };
       join = a: b: {
         children = a.children || b.children;
         kind = a.kind || b.kind;
         label = a.label || b.label;
         marks = a.marks ++ b.marks;
+        sub = a.sub || b.sub;
       };
       one =
         let
@@ -381,6 +394,7 @@ let
             kind = false;
             label = false;
             marks = [ ];
+            sub = false;
           }
           s.selectors;
     in
@@ -414,9 +428,12 @@ let
     selector: ctx: ids:
     let
       w = doorWalk selector;
-      witness = {
-        __kindSelf = null;
-      };
+      wanted = builtins.listToAttrs (
+        map (s: {
+          name = s.identity;
+          value = null;
+        }) w.marks
+      );
       # The node's projected kind key, or null (not entity-backed, kind-blind or malformed). These
       # local names shadow outer ones on purpose: they reuse symbols the library already interns, so
       # the load cost stays at its admitted figure.
@@ -427,86 +444,66 @@ let
           k = if builtins.isAttrs i then i.kind or null else null;
         in
         if builtins.isAttrs k && k ? identity then k else null;
-      record = builtins.listToAttrs (
-        map (id: {
-          name = id;
-          value = kindKey id;
-        }) ids
-      );
-      kindPart =
-        id:
-        let
-          k = record.${id} or (kindKey id);
-        in
-        if k != null then
-          k.identity
-        else if ((ctx.data id).__identity or null) == null then
-          "-"
-        else
-          # kind-blind or malformed: one class, whose representative the matcher refuses by name
-          "?";
-      # ★ THE MARK IS NOT THE WHOLE KIND. Two record differing only at sealed components mint one mark,
-      # and the per-node matcher refuses such a pair by name (`kindEq`'s sealed-collision arm). So a
-      # class is reused only for a node whose record along the path are the representative's own
-      # (their sealed subjects and kind values equal, which for one kind value is shared slots); any
-      # other node of the class is matched per node, and meets the matcher's own refusal there.
-      ancestors =
-        id:
-        let
-          p = ctx.parent id;
-          k = record.${id} or (kindKey id);
-          prefix = if p == null then [ ] else sealed.${p} or (ancestors p);
-          # whether a kind selector's mark meets this node's kind or an ancestor of it: the only nodes
-          # whose kind value the per-node matcher reads, so the only ones compared here
-          read = builtins.any (s: s.identity == k.identity || (k.ancestors or null) ? ${s.identity}) w.marks;
-          here =
-            if k == null then
-              null
-            else if !read then
-              [ k.sealed ]
-            else
-              let
-                v = k.value or { };
-                subjects = k.sealed;
-                # the witness slot first: two constructions of one kind are unequal there, before
-                # `==` walks either record
-                slot = builtins.intersectAttrs witness v;
-              in
-              builtins.seq subjects (
-                builtins.seq slot [
-                  subjects
-                  slot
-                  v
-                ]
-              );
-        in
-        # Forced with the list, so a node met first and a node compared against it force the same
-        # things, whatever an evaluator skips when a list is compared with itself.
-        builtins.seq here (prefix ++ [ here ]);
-      sealed = builtins.listToAttrs (
-        map (id: {
-          name = id;
-          value = ancestors id;
-        }) ids
-      );
-      labelPart = id: if ctx ? containedAs then builtins.toJSON (ctx.containedAs id) else "?";
-      step = id: (if w.kind then kindPart id else "") + (if w.label then "|" + labelPart id else "");
-      keyOf =
-        id:
-        let
-          p = ctx.parent id;
-        in
-        (if p == null then "" else keys.${p} or (keyOf p)) + "/" + step id;
+      # one record per node: its class key and what a class's answer is reused on
       keys = builtins.listToAttrs (
         map (id: {
           name = id;
-          value = keyOf id;
+          value = nodeOf id;
         }) ids
       );
+      # may a wanted mark be among the kind's ancestors? A record with no map is the matcher's to refuse
+      meets =
+        k:
+        let
+          m = k.ancestors or (k.value.__kindAncestors or null);
+        in
+        builtins.isAttrs m && builtins.intersectAttrs wanted m != { };
+      nodeOf =
+        id:
+        let
+          p = ctx.parent id;
+          up = keys.${p} or (nodeOf p);
+          k = kindKey id;
+        in
+        {
+          key =
+            (if p == null then "" else up.key)
+            + "/"
+            + (
+              if !w.kind then
+                ""
+              else if k != null then
+                k.identity
+              else if ((ctx.data id).__identity or null) == null then
+                "-"
+              else
+                "?"
+            )
+            + (
+              if w.label then
+                "|" + (if ctx ? containedAs then builtins.toJSON (ctx.containedAs id) else "?")
+              else
+                ""
+            );
+          # null where no kind selector meets the node's kind or an ancestor of it: nothing reads it
+          sealed =
+            let
+              here =
+                if k == null || !(wanted ? ${k.identity} || w.sub && meets k) then
+                  null
+                else if stamped k then
+                  k.sealed
+                else
+                  # a changed copy: its own id, so no other node shares its answer
+                  id;
+            in
+            assert builtins.seq here true;
+            (if p == null then [ ] else up.sealed) ++ [ here ];
+        };
       # `listToAttrs` keeps the entry occurrence of a name: the entry id met on each class.
       entry = builtins.listToAttrs (
         map (id: {
-          name = keys.${id};
+          name = keys.${id}.key;
           value = id;
         }) ids
       );
@@ -515,9 +512,9 @@ let
       matches =
         id:
         let
-          k = keys.${id};
+          k = keys.${id}.key;
         in
-        if !w.kind || (builtins.tryEval (sealed.${id} == sealed.${entry.${k}})).value then
+        if !w.kind || keys.${id}.sealed == keys.${entry.${k}}.sealed then
           decided.${k}
         else
           matchOne selector id ctx;

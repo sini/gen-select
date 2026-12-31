@@ -125,7 +125,9 @@ let
     scope = tr (sel.matches (sel.kind teapot) "n" (scoped v));
   };
   # A coordinate reads the node's kind only at a sealed stamp, so the coordinate arm has its own
-  # sealed kind: an option default is open content.
+  # sealed kind: an option default is open content. At an unsealed kind the entry's stamp alone
+  # decides, so `coord` and `sel.node` take an entry under a copied kind and nothing here says
+  # otherwise.
   ladle =
     (genSchema.evalSchema { } [
       {
@@ -223,6 +225,46 @@ in
         subkind = false;
         matching = [ ];
         matchingAfter = [ "a" ];
+      };
+    };
+
+    # Two different copies of one kind share its mark. Neither answers for the other: `a` keeps the
+    # map, so `subkind saucer` misses it and the conjunction stops there; `b` claims `saucer` in its
+    # map, so the matcher reaches a hit on it and refuses, and the set form refuses with it.
+    test-matching-reuses-no-copys-answer-for-another-copy = {
+      expr =
+        let
+          a = kettle // {
+            glaze = "a";
+          };
+          b = kettle // {
+            __kindAncestors = kettle.__kindAncestors // {
+              ${saucer.__mint.minted} = saucer;
+            };
+          };
+          s = sel.and [
+            (sel.subkind saucer)
+            (sel.subkind teapot)
+          ];
+          ctx = ctxOf (id: if id == "a" then a else b) [
+            "a"
+            "b"
+          ];
+        in
+        {
+          first = tr (sel.matches s "a" ctx);
+          second = tr (sel.matches s "b" ctx);
+          together = tr (
+            sel.matching s ctx [
+              "a"
+              "b"
+            ]
+          );
+        };
+      expected = {
+        first = false;
+        second = "REFUSED";
+        together = "REFUSED";
       };
     };
 
