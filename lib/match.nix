@@ -152,10 +152,18 @@ let
       else if (selectorKind "gen-select: sel.node" "sel.node kind entry" selector).sealed == { } then
         true
       else
-        entityEq "gen-select: sel.node" {
-          inherit (data.__identity) id_hash;
-          kind = nodeKindKey "node" id data;
-        } selector
+        let
+          k = nodeKindKey "node" id data;
+        in
+        # the served case answers here, as in the `kind` arm; the node is named on the refusing path only
+        if k.identity == selector.kind.identity && (builtins.tryEval (served k selector.kind)).value then
+          true
+        else
+          assert k.identity != selector.kind.identity || nodeStamped "gen-select: sel.node: node ${id}" k;
+          entityEq "gen-select: sel.node" {
+            inherit (data.__identity) id_hash;
+            kind = k;
+          } selector
 
     else if tag == "kind" then
       # Kind match — like entity, plus a kind-blind guard: an entity-backed node whose
@@ -268,9 +276,6 @@ let
           else
             let
               k = (ctx.coordKinds or { }).${selector.dim} or null;
-            in
-            entityEq "gen-select: adapters.product.coord" {
-              inherit (c) id_hash;
               kind =
                 if k == null then
                   throw "gen-select: adapters.product.coord matched against a kind-blind product context (dimension '${selector.dim}' of node ${id} has no kind, and the selector's kind has sealed components). Pass adapters.product.mkContext's `kinds`."
@@ -278,7 +283,19 @@ let
                   throw "gen-select: adapters.product.coord matched against a context whose `coordKinds.${selector.dim}` is not a kind key ({ identity; name; sealed; }, what adapters.product.mkContext projects from `kinds`); got ${builtins.typeOf k}."
                 else
                   k;
-            } selector
+            in
+            if
+              kind.identity == selector.kind.identity && (builtins.tryEval (served kind selector.kind)).value
+            then
+              true
+            else
+              assert
+                kind.identity != selector.kind.identity
+                || nodeStamped "gen-select: adapters.product.coord: node ${id}" kind;
+              entityEq "gen-select: adapters.product.coord" {
+                inherit (c) id_hash;
+                inherit kind;
+              } selector
         else
           throw "gen-select: coord matched a malformed coordinate value for dimension '${selector.dim}' on node ${id} (no id_hash). Coordinates must be registry entries."
 

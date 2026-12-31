@@ -57,6 +57,25 @@ let
       parent = _: null;
       inherit kindFor;
     };
+  entryS = {
+    id_hash = "e1";
+  };
+  entityCtx =
+    kind:
+    sel.adapters.registry.mkContext {
+      nodes = [ "n" ];
+      data = _: { };
+      parent = _: null;
+      inherit kind;
+      entryFor = _: entryS;
+    };
+  cellCtx =
+    kind:
+    sel.adapters.product.mkContext {
+      nodeIds = [ "c" ];
+      coordsFor = _: { d = entryS; };
+      kinds.d = kind;
+    };
   scopeCtx = sel.adapters.scope.mkContext {
     node = _: {
       id = "n1";
@@ -729,6 +748,37 @@ in
   # a bare control whose own refusal matched the pinned message would pass a door that refused
   # everything).
   flake.testsError.kind-identity = {
+    # The entity selectors read a node's kind at a sealed stamp, and refuse a copy there naming the
+    # node: `sel.node` and a product coordinate. Control: the published kind value.
+    test-a-node-kind-copy-refused-at-sel-node = {
+      expr =
+        assert
+          let
+            control = builtins.tryEval (sel.matches (sel.node kS entryS) "n" (entityCtx kS));
+          in
+          control.success && control.value;
+        sel.matches (sel.node kS entryS) "n" (entityCtx (kS // { glaze = "blue"; }));
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-select: sel\\.node: node n: the node's kind value 'host' is not the value its schema built";
+      };
+    };
+    test-a-node-kind-copy-refused-at-a-coordinate = {
+      expr =
+        assert
+          let
+            control = builtins.tryEval (
+              sel.matches (sel.adapters.product.coord "d" kS entryS) "c" (cellCtx kS)
+            );
+          in
+          control.success && control.value;
+        sel.matches (sel.adapters.product.coord "d" kS entryS) "c" (cellCtx (kS // { glaze = "blue"; }));
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-select: adapters\\.product\\.coord: node c: the node's kind value 'host' is not the value its schema built";
+      };
+    };
+
     # A node whose own kind value is a `//` copy is refused by name at the node, at `sel.kind` and
     # through `sel.subkind`'s ancestor map. Control: the kind value the schema published.
     test-a-node-kind-copy-refused = {
