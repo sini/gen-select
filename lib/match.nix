@@ -451,25 +451,29 @@ let
         let
           p = ctx.parent id;
           k = record.${id} or (kindKey id);
-        in
-        (if p == null then [ ] else sealed.${p} or (ancestors p))
-        ++ [
-          (
+          prefix = if p == null then [ ] else sealed.${p} or (ancestors p);
+          here =
             if k == null then
               null
             else
               let
                 v = k.value or { };
+                subjects = k.sealed;
+                # the witness slot first: two constructions of one kind are unequal there, before
+                # `==` walks either record
+                slot = builtins.intersectAttrs witness v;
               in
-              # the witness slot first: two constructions of one kind are unequal there, before `==`
-              # walks either record
-              [
-                k.sealed
-                (builtins.intersectAttrs witness v)
-                v
-              ]
-          )
-        ];
+              builtins.seq subjects (
+                builtins.seq slot [
+                  subjects
+                  slot
+                  v
+                ]
+              );
+        in
+        # Forced with the list, so a node met first and a node compared against it force the same
+        # things, whatever an evaluator skips when a list is compared with itself.
+        builtins.seq here (prefix ++ [ here ]);
       sealed = builtins.listToAttrs (
         map (id: {
           name = id;
