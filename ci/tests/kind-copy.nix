@@ -225,5 +225,29 @@ in
         matchingAfter = [ "a" ];
       };
     };
+
+    # `matching` reuses one node's answer for another of its class. A kind no selector meets is not
+    # compared, so a field of it that `abort`s stays unread, as under the per-node filter.
+    test-matching-reads-no-kind-the-selector-does-not-meet = {
+      expr =
+        let
+          v = saucer // {
+            glaze = abort "PLANT-unmet-kind";
+          };
+        in
+        sel.matching (sel.not (sel.kind teapot))
+          (ctxOf (_: v) [
+            "a"
+            "b"
+          ])
+          [
+            "a"
+            "b"
+          ];
+      expected = [
+        "a"
+        "b"
+      ];
+    };
   };
 }

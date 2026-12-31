@@ -353,11 +353,14 @@ let
         children = false;
         kind = shape == "kind";
         label = shape == "label";
+        # the kind selectors the walk met: `matching` compares kind values only for nodes they can hit
+        marks = if shape == "kind" then [ s ] else [ ];
       };
       join = a: b: {
         children = a.children || b.children;
         kind = a.kind || b.kind;
         label = a.label || b.label;
+        marks = a.marks ++ b.marks;
       };
       one =
         let
@@ -377,6 +380,7 @@ let
             children = false;
             kind = false;
             label = false;
+            marks = [ ];
           }
           s.selectors;
     in
@@ -452,9 +456,14 @@ let
           p = ctx.parent id;
           k = record.${id} or (kindKey id);
           prefix = if p == null then [ ] else sealed.${p} or (ancestors p);
+          # whether a kind selector's mark meets this node's kind or an ancestor of it: the only nodes
+          # whose kind value the per-node matcher reads, so the only ones compared here
+          read = builtins.any (s: s.identity == k.identity || (k.ancestors or null) ? ${s.identity}) w.marks;
           here =
             if k == null then
               null
+            else if !read then
+              [ k.sealed ]
             else
               let
                 v = k.value or { };
