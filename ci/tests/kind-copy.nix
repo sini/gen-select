@@ -268,6 +268,68 @@ in
       };
     };
 
+    # A node whose kind carries no ancestor map is one `subkind` cannot answer for. Behind a node of
+    # the same kind the selector does not meet, the set form refuses as the per-node filter does,
+    # whether the map was removed from the kind value or a hand projection never carried one.
+    test-matching-refuses-a-node-with-no-ancestor-map = {
+      expr =
+        let
+          s = sel.subkind teapot;
+          over =
+            ctx:
+            let
+              ids = [
+                "a"
+                "b"
+              ];
+            in
+            {
+              perNode = tr (builtins.filter (i: sel.matches s i ctx) ids);
+              matching = tr (sel.matching s ctx ids);
+            };
+          honest = ctxOf (_: saucer) [
+            "a"
+            "b"
+          ];
+          hand = honest // {
+            data =
+              i:
+              let
+                d = honest.data i;
+              in
+              if i == "a" then
+                d
+              else
+                d
+                // {
+                  __identity = d.__identity // {
+                    kind = removeAttrs d.__identity.kind [ "value" ];
+                  };
+                };
+          };
+        in
+        {
+          dropped = over (
+            ctxOf (i: if i == "a" then saucer else removeAttrs saucer [ "__kindAncestors" ]) [
+              "a"
+              "b"
+            ]
+          );
+          handProjection = over hand;
+        };
+      expected =
+        let
+          refused = {
+            perNode = "REFUSED";
+            matching = "REFUSED";
+          };
+        in
+        {
+          dropped = refused;
+          handProjection = refused;
+        };
+    };
+
     # `matching` reuses one node's answer for another of its class. A kind no selector meets is not
     # compared, so a field of it that `abort`s stays unread, as under the per-node filter.
     test-matching-reads-no-kind-the-selector-does-not-meet = {

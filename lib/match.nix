@@ -470,11 +470,19 @@ let
       );
       # may a wanted mark be among the kind's ancestors? A record with no map is the matcher's to refuse
       meets =
-        k:
-        let
-          m = k.ancestors or (k.value.__kindAncestors or null);
-        in
-        builtins.isAttrs m && builtins.intersectAttrs wanted m != { };
+        {
+          ancestors ? null,
+          value ? null,
+          ...
+        }:
+        if ancestors == null && value != null then mapOf value else inMap ancestors;
+      mapOf =
+        {
+          __kindAncestors ? null,
+          ...
+        }:
+        inMap __kindAncestors;
+      inMap = m: !builtins.isAttrs m || builtins.intersectAttrs wanted m != { };
       nodeOf =
         id:
         let

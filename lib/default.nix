@@ -37,32 +37,31 @@ let
   # every comparison reads it first, so the refusal holds at equal and unequal marks alike; read once
   # per selector, never per node. A kind value carrying no stamp is refused too, as gen-schema's own
   # `kindEq` refuses it: nothing ties its mark to the value.
-  selectorKindKey =
-    k:
-    kindKey k
-    // {
-      identity =
-        if !(k ? __kindSelf) then
-          throw "gen-select: the kind value '${k.kind}' carries a mark but no completion stamp (`__kindSelf`), so nothing ties the mark to this value, as gen-schema's own `kindEq` refuses it. Take the kind from a gen-schema that stamps it."
-        else if !(stampOk k) then
-          throw "gen-select: the kind value '${k.kind}' is not the value its schema built: a `//` over a kind value keeps its mark while changing what the mark stands for, and gen-schema's own `kindEq` refuses it. Pass the kind value the schema published."
-        else
-          algebra.markOf k;
-    };
+  selectorKindKey = k: {
+    identity =
+      if !(k ? __kindSelf) then
+        throw "gen-select: the kind value '${k.kind}' carries a mark but no completion stamp (`__kindSelf`), so nothing ties the mark to this value, as gen-schema's own `kindEq` refuses it. Take the kind from a gen-schema that stamps it."
+      else if !(stampOk k) then
+        throw "gen-select: the kind value '${k.kind}' is not the value its schema built: a `//` over a kind value keeps its mark while changing what the mark stands for, and gen-schema's own `kindEq` refuses it. Pass the kind value the schema published."
+      else
+        algebra.markOf k;
+    name = k.kind;
+    sealed =
+      k.__sealed
+        or (throw "gen-select: the kind value '${k.kind}' carries a mark but no sealed subjects (`__sealed`), so it cannot be compared as gen-schema's own `kindEq` compares it. Take the kind from a gen-schema that stamps both.");
+  };
 
-  # A NODE's kind key: `kindKey` plus the kind's transitive ancestors, gen-schema's `__kindAncestors`
-  # (mark -> ancestor kind value), which `sel.subkind` looks up at the selector's mark. Node side
-  # only: a selector never reads ancestors, so its payload stays `kindKey`. A shared reference into
-  # the kind value, so the map is built once per KIND. A kind value from a gen-schema that publishes
-  # no map projects `null`, which `sel.subkind` refuses by name.
+  # A NODE's kind key: `kindKey` with the kind value itself as `value`, which the stamp is read on and
+  # off which `sel.subkind` reads the kind's transitive ancestors, gen-schema's `__kindAncestors`
+  # (mark -> ancestor kind value). Node side only: a selector's payload stays `kindKey`'s three
+  # fields. A kind value from a gen-schema that publishes no map is one `sel.subkind` refuses by name.
   #
   # Destructured rather than `kindKey k // { … }`: the adapters call this once per NODE, and a formal
   # binds the kind's attribute itself where a selection allocates a thunk for it, so `name`,
-  # `sealed` and `ancestors` cost nothing and `sel.kind` pays no more per node than it did before
-  # the map was projected (the hub bench's `kindMatch`, bound at anchor + 0.000). Every caller has
-  # passed `isSchemaKind`, so `kind` and the mark are present; the defaults are thunked only when
-  # their attribute is absent, so the `__sealed` refusal stays lazy. The mark is read through
-  # gen-algebra's `markOf` off the whole value, never `__mint.minted` raw.
+  # `sealed` and `value` cost nothing. Every caller has passed `isSchemaKind`, so `kind` and the mark
+  # are present; the default is thunked only when its attribute is absent, so the `__sealed` refusal
+  # stays lazy. The mark is read through gen-algebra's `markOf` off the whole value, never
+  # `__mint.minted` raw.
   projectedKindKey =
     k@{
       kind,
