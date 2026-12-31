@@ -1,0 +1,229 @@
+# A node whose own kind value is a `//` copy keeps the kind's mark while changing what the mark
+# stands for. gen-schema's `kindEq` refuses it, so every reader of a node's kind refuses it too:
+# `sel.kind`, `sel.subkind` (direct and through an ancestor), a product cell's coordinate kind, a
+# gen-scope node's kind value, and `matching`, which reuses one node's answer for another. A
+# content-equal rebind is the constructed value and is served. Each refusal stands beside the honest
+# node answering through the same reader; the messages are pinned in `ci/tests-error.nix`.
+{
+  genSelect,
+  genScope,
+  genSchema,
+  genMerge,
+  ...
+}:
+let
+  sel = genSelect;
+
+  str = genMerge.mkOption { type = genMerge.types.str; };
+  kinds = genMerge.evalModuleTree { } [
+    {
+      options.schema = genSchema.mkSchemaOption {
+        computed = _: _: {
+          # a field nothing here reads, throwing: an honest kind carrying it is still served
+          gauge = {
+            boom = throw "PLANT-gauge";
+            ok = 1;
+          };
+        };
+      };
+    }
+    {
+      config.schema.teapot.options.spout = str;
+      config.schema.saucer.options.rim = str;
+      config.schema.kettle.inherits = [ "teapot" ];
+    }
+  ];
+  inherit (kinds.config.schema) teapot saucer kettle;
+
+  copies = k: {
+    data = k // {
+      glaze = "blue";
+    };
+    description = k // {
+      description = "other";
+    };
+    options = k // {
+      options = k.options // {
+        lid = str;
+      };
+    };
+    parent = k // {
+      parent = "saucer";
+    };
+    ancestors = k // {
+      __kindAncestors = k.__kindAncestors // {
+        x = saucer;
+      };
+    };
+    stampless = removeAttrs k [ "__kindSelf" ];
+  };
+  served = k: {
+    honest = k;
+    unchanged = k // { };
+    rebound = k // {
+      inherit (k) options;
+    };
+  };
+
+  entry = {
+    id_hash = "e1";
+  };
+  ctxOf =
+    kindOf: ids:
+    sel.adapters.registry.mkContext {
+      nodes = ids;
+      data = _: { };
+      parent = _: null;
+      kindFor = kindOf;
+      entryFor = _: entry;
+    };
+  one = v: ctxOf (_: v) [ "n" ];
+  # `a` holds the honest kind and is met first, so `matching` decides the class at it
+  pair =
+    k: v:
+    ctxOf (id: if id == "a" then k else v) [
+      "a"
+      "b"
+    ];
+  cell =
+    v:
+    sel.adapters.product.mkContext {
+      nodeIds = [ "c" ];
+      coordsFor = _: { d = entry; };
+      kinds.d = v;
+    };
+  scoped =
+    v:
+    sel.adapters.scope.mkContext {
+      node = _: {
+        parent = null;
+        kind = "teapot";
+        kindValue = v;
+        decls = { };
+      };
+      childrenIds = _: [ ];
+      entryFor = _: entry;
+    };
+
+  tr =
+    x:
+    let
+      r = builtins.tryEval (builtins.deepSeq x x);
+    in
+    if r.success then r.value else "REFUSED";
+  readers = v: {
+    kind = tr (sel.matches (sel.kind teapot) "n" (one v));
+    notKind = tr (sel.matches (sel.not (sel.kind teapot)) "n" (one v));
+    subkind = tr (sel.matches (sel.subkind teapot) "n" (one v));
+    matching = tr (sel.matching (sel.kind teapot) (one v) [ "n" ]);
+    matchingAfter = tr (
+      sel.matching (sel.kind teapot) (pair teapot v) [
+        "a"
+        "b"
+      ]
+    );
+    scope = tr (sel.matches (sel.kind teapot) "n" (scoped v));
+  };
+  # A coordinate reads the node's kind only at a sealed stamp, so the coordinate arm has its own
+  # sealed kind: an option default is open content.
+  ladle =
+    (genSchema.evalSchema { } [
+      {
+        config.schema.ladle.options.c = genMerge.mkOption {
+          type = genMerge.types.str;
+          default = "1";
+        };
+      }
+    ]).ladle;
+  coordReaders = v: tr (sel.matches (sel.adapters.product.coord "d" ladle entry) "c" (cell v));
+
+  answers = {
+    kind = true;
+    notKind = false;
+    subkind = true;
+    matching = [ "n" ];
+    matchingAfter = [
+      "a"
+      "b"
+    ];
+    scope = true;
+  };
+  refusals = builtins.mapAttrs (_: _: "REFUSED") answers;
+in
+{
+  flake.tests.kind-copy = {
+    test-a-changed-copy-is-refused = {
+      expr = builtins.mapAttrs (_: readers) (copies teapot);
+      expected = builtins.mapAttrs (_: _: refusals) (copies teapot);
+    };
+
+    test-the-honest-kind-and-a-content-equal-rebind-are-served = {
+      expr = builtins.mapAttrs (_: readers) (served teapot);
+      expected = builtins.mapAttrs (_: _: answers) (served teapot);
+    };
+
+    # `kettle` inherits `teapot`, so the hit is in the node's ancestor map: the node's own kind
+    # value is what the copy changed.
+    test-a-changed-copy-of-a-subkind-is-refused = {
+      expr = builtins.mapAttrs (_: v: tr (sel.matches (sel.subkind teapot) "n" (one v))) (
+        copies kettle // served kettle
+      );
+      expected =
+        builtins.mapAttrs (_: _: "REFUSED") (copies kettle)
+        // builtins.mapAttrs (_: _: true) (served kettle);
+    };
+
+    test-a-coordinate-kind-copy-is-refused-at-the-cell = {
+      expr = {
+        honest = coordReaders ladle;
+        copy = coordReaders (ladle // { glaze = "blue"; });
+      };
+      expected = {
+        honest = true;
+        copy = "REFUSED";
+      };
+    };
+
+    # The selector side of a coordinate takes the same door `sel.node` takes.
+    test-a-coordinate-selector-over-a-copy-is-refused = {
+      expr = {
+        honest = tr (sel.matches (sel.adapters.product.coord "d" teapot entry) "c" (cell teapot));
+        copy = tr (
+          sel.matches (sel.adapters.product.coord "d" (teapot // { glaze = "blue"; }) entry) "c" (cell teapot)
+        );
+      };
+      expected = {
+        honest = true;
+        copy = "REFUSED";
+      };
+    };
+
+    # A node of another kind has its kind value unread: a copy of `saucer` whose added field throws
+    # answers `false` under `sel.kind teapot`, and under `sel.subkind teapot`.
+    test-a-node-of-another-kind-is-not-read = {
+      expr =
+        let
+          v = saucer // {
+            glaze = throw "PLANT-another-kind";
+          };
+        in
+        {
+          kind = tr (sel.matches (sel.kind teapot) "n" (one v));
+          subkind = tr (sel.matches (sel.subkind teapot) "n" (one v));
+          matching = tr (sel.matching (sel.kind teapot) (one v) [ "n" ]);
+          matchingAfter = tr (
+            sel.matching (sel.kind teapot) (pair teapot v) [
+              "a"
+              "b"
+            ]
+          );
+        };
+      expected = {
+        kind = false;
+        subkind = false;
+        matching = [ ];
+        matchingAfter = [ "a" ];
+      };
+    };
+  };
+}

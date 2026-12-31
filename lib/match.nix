@@ -6,6 +6,7 @@
   kindEq,
   entityEq,
   selectorKind,
+  nodeStamped,
 }:
 let
   # Datafun (Arntzenius & Krishnaswami 2016) splits the typing context into a
@@ -217,7 +218,11 @@ let
           let
             a = ancestors.${selector.identity} or null;
           in
-          if a == null then false else kindEq "gen-select: sel.subkind" (kindKey a) selector
+          if a == null then
+            false
+          else
+            assert nodeStamped "gen-select: sel.subkind" k;
+            kindEq "gen-select: sel.subkind" (kindKey a) selector
 
     else if tag == "coord" then
       # Product-coordinate match (Imrich & Klavžar, Handbook of Product Graphs): a cell
@@ -399,11 +404,15 @@ let
   #
   # A node whose kind refuses by name refuses here when the selector reads kind, also where the
   # per-node matcher would have short-circuited past it: louder, never a different answer. A node
-  # whose kinds share the representative's marks but not its sealed subjects is matched per node.
+  # whose kinds share the representative's marks but not its sealed subjects or its kind value (a
+  # `//` copy, or another construction) is matched per node.
   matching =
     selector: ctx: ids:
     let
       w = doorWalk selector;
+      witness = {
+        __kindSelf = null;
+      };
       # The node's projected kind key, or null (not entity-backed, kind-blind or malformed). These
       # local names shadow outer ones on purpose: they reuse symbols the library already interns, so
       # the load cost stays at its admitted figure.
@@ -435,8 +444,8 @@ let
       # ★ THE MARK IS NOT THE WHOLE KIND. Two record differing only at sealed components mint one mark,
       # and the per-node matcher refuses such a pair by name (`kindEq`'s sealed-collision arm). So a
       # class is reused only for a node whose record along the path are the representative's own
-      # (their sealed subjects equal, which for one kind value is one shared attrset); any other
-      # node of the class is matched per node, and meets the matcher's own refusal there.
+      # (their sealed subjects and kind values equal, which for one kind value is shared slots); any
+      # other node of the class is matched per node, and meets the matcher's own refusal there.
       ancestors =
         id:
         let
@@ -444,7 +453,23 @@ let
           k = record.${id} or (kindKey id);
         in
         (if p == null then [ ] else sealed.${p} or (ancestors p))
-        ++ [ (if k == null then null else k.sealed) ];
+        ++ [
+          (
+            if k == null then
+              null
+            else
+              let
+                v = k.value or { };
+              in
+              # the witness slot first: two constructions of one kind are unequal there, before `==`
+              # walks either record
+              [
+                k.sealed
+                (builtins.intersectAttrs witness v)
+                v
+              ]
+          )
+        ];
       sealed = builtins.listToAttrs (
         map (id: {
           name = id;
@@ -479,7 +504,10 @@ let
         let
           k = keys.${id};
         in
-        if !w.kind || sealed.${id} == sealed.${entry.${k}} then decided.${k} else matchOne selector id ctx;
+        if !w.kind || (builtins.tryEval (sealed.${id} == sealed.${entry.${k}})).value then
+          decided.${k}
+        else
+          matchOne selector id ctx;
     in
     if !(builtins.isList ids) then
       throw "gen-select.matching: `ids` must be a list of node ids; got ${builtins.typeOf ids}."

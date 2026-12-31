@@ -11,7 +11,7 @@
   protect,
   and,
   isSchemaKind,
-  kindKey,
+  selectorKindKey,
   projectedKindKey,
 }:
 let
@@ -54,7 +54,7 @@ let
               builtins.typeOf kindValue
           }."
         else
-          kindKey kindValue;
+          selectorKindKey kindValue;
     in
     builtins.seq kind (
       entry:

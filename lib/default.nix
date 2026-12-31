@@ -75,14 +75,26 @@ let
       name = kind;
       sealed = __sealed;
       ancestors = __kindAncestors;
+      # The kind value itself, a shared binding: what the stamp is read on (`nodeStamped`).
+      value = k;
     };
+
+  # THE STAMP ON THE NODE SIDE: a node's projected kind key whose kind value is not the value its
+  # schema built is refused by name, by the same decision a selector's kind takes
+  # (`./kind-stamp.nix`). Read only where the node's mark, or an ancestor's, has already met the
+  # selector's, so a node of another kind has its kind value unread. A key with no `value` is a hand
+  # projection, taken on the caller's word as its mark is.
+  nodeStamped =
+    site: k:
+    !(k ? value)
+    || (k.value ? __kindSelf && stampOk k.value)
+    || throw "${site}: the node's kind value '${k.name}' is not the value its schema built: a `//` over a kind value keeps its mark while changing what the mark stands for, and gen-schema's own `kindEq` refuses it. Project the kind value the schema published.";
 
   # THE ONE KIND RELATION: gen-schema's `kindEq` subject handed to the same helper `kindEq` calls, so
   # `selectorEq` decides what the producer's own door decides — true, false, or a refusal by name at
-  # a sealed collision. ★ THE NODE SIDE IS AN ENUMERATED EXCEPTION: `projectedKindKey` reads no
-  # stamp, so a node whose own kind value is a `//` copy still matches (silent at the base too; the
-  # per-node read is the cost the destructure exists to avoid). ADR-0025's alias rider; deferred to
-  # a later unit.
+  # a sealed collision. Where `a` is a node's key, its stamp is read at equal marks, so a node whose
+  # own kind value is a `//` copy is refused as `kindEq` refuses it. A selector's key carries no
+  # `value`: its stamp was read at the constructor (`selectorKindKey`).
   #
   # Distinct marks decide `false` before either subject is built. That is the helper's own first
   # arm, taken early because the matcher runs this once per NODE: measured on the hub bench's
@@ -94,6 +106,7 @@ let
     if a.identity != b.identity then
       false
     else
+      assert nodeStamped site a;
       algebra.sealedCollisionEq site
         {
           inherit (a) name sealed;
@@ -160,6 +173,7 @@ let
       kindEq
       entityEq
       selectorKind
+      nodeStamped
       ;
   };
   # Siblings also depend on the child domain when implemented by a same-parent scan.
@@ -205,7 +219,7 @@ let
   productAdapter = import ./adapters/product.nix {
     protect = protectDerived true;
     inherit (constructors) and;
-    inherit isSchemaKind kindKey projectedKindKey;
+    inherit isSchemaKind selectorKindKey projectedKindKey;
   };
 in
 constructors

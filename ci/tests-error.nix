@@ -729,6 +729,22 @@ in
   # a bare control whose own refusal matched the pinned message would pass a door that refused
   # everything).
   flake.testsError.kind-identity = {
+    # A node whose own kind value is a `//` copy is refused by name at the node, at `sel.kind` and
+    # through `sel.subkind`'s ancestor map. Control: the kind value the schema published.
+    test-a-node-kind-copy-refused = {
+      expr =
+        assert
+          let
+            control = builtins.tryEval (sel.matches (sel.kind kG) "axon" (registryCtx (_: kG)));
+          in
+          control.success && control.value;
+        sel.matches (sel.kind kG) "axon" (registryCtx (_: kG // { glaze = "blue"; }));
+      expectedError = {
+        type = "ThrownError";
+        msg = "^gen-select: sel\\.kind: the node's kind value 'host' is not the value its schema built: a `//` over a kind value keeps its mark while changing what the mark stands for, and gen-schema's own `kindEq` refuses it\\. Project the kind value the schema published\\.$";
+      };
+    };
+
     # C1s · a sealed collision is refused BY NAME at `selectorEq`, as gen-schema's `kindEq` refuses
     # it. Controls: the sealed twin decides `true`, the migrated pair decides `false`.
     test-selectorEq-sealed-collision-refused = {

@@ -189,7 +189,7 @@ in
       };
     };
 
-    # S6 · each adapter projects a node's kind as the kind key plus its ancestor map, and nothing else.
+    # S6 · each adapter projects a node's kind as the kind key plus its ancestor map and the kind value, and nothing else.
     test-registry-projected-node-kind-record-pins-its-field-set = {
       expr = registryFields;
       expected = [
@@ -197,6 +197,7 @@ in
         "identity"
         "name"
         "sealed"
+        "value"
       ];
     };
     test-scope-projected-node-kind-record-pins-its-field-set = {
@@ -206,6 +207,7 @@ in
         "identity"
         "name"
         "sealed"
+        "value"
       ];
     };
     test-product-projected-node-kind-record-pins-its-field-set = {
@@ -215,6 +217,7 @@ in
         "identity"
         "name"
         "sealed"
+        "value"
       ];
     };
     # S6 · the selector payload stays the kind key: a selector never reads ancestors.
