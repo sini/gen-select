@@ -303,7 +303,11 @@ in
                 d
                 // {
                   __identity = d.__identity // {
-                    kind = removeAttrs d.__identity.kind [ "value" ];
+                    # no map under either spelling: the adapters' `value`, or a hand-carried `ancestors`
+                    kind = removeAttrs d.__identity.kind [
+                      "ancestors"
+                      "value"
+                    ];
                   };
                 };
           };
