@@ -61,5 +61,7 @@ builtins.isFunction k.__kindSelf
   let
     w = k.__kindSelf null;
   in
-  cellAgrees w k w k
+  # The honest case first: a plain `==` that holds is what `cellAgrees` would answer, at one thunk
+  # where the descent allocates its formals. A node's stamp is read once per selected node.
+  (builtins.tryEval (w == k)).value || cellAgrees w k w k
 )
